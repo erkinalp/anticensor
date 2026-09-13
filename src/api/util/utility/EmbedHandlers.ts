@@ -219,23 +219,6 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
         case "media.tenor.com":
             return genericImageHandler(new URL(urlLike));
 
-        case "facebook.com":
-        case "www.facebook.com": {
-            const url = new URL(urlLike);
-            const response = await doFetch(url);
-            if (!response) return null;
-            const metas = getMetaDescriptions(await response.text());
-
-            return {
-                url: url.href,
-                type: EmbedType.link,
-                title: metas.title,
-                description: metas.description,
-                thumbnail: makeEmbedImage(metas.image, 640, 640),
-                color: 16777215,
-            };
-        }
-
         case "open.spotify.com": {
             const url = new URL(urlLike);
             const response = await doFetch(url);
