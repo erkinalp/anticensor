@@ -388,9 +388,10 @@ export class Member extends BaseClassWithoutId {
             },
             // Member.save is needed because else the roles relations wouldn't be updated
         });
+        console.log("sending guild create!");
+        await newMember.save();
 
         await Promise.all([
-            newMember.save(),
             Guild.increment({ id: guild_id }, "member_count", 1),
             emitEvent({
                 event: "GUILD_MEMBER_ADD",
