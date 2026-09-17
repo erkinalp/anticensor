@@ -18,7 +18,7 @@
 
 import { ConnectedAccount, Connection, ConnectionLoader, DiscordApiErrors } from "#harmony/util";
 import { YoutubeSettings } from "./YoutubeSettings.js";
-import { ConnectedAccountCommonOAuthTokenResponse, ConnectionCallbackSchema } from "#harmony/schemas";
+import { ConnectedAccountCommonOAuthTokenResponse } from "#harmony/schemas";
 
 interface YouTubeConnectionChannelListResult {
     items: {

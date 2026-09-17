@@ -27,17 +27,7 @@ import { Relationship } from "./Relationship.js";
 import { SecurityKey } from "./SecurityKey.js";
 import { Session } from "./Session.js";
 import { UserSettings } from "./UserSettings.js";
-import {
-    AvatarDecorationData,
-    Collectibles,
-    DisplayNameStyle,
-    PartialUser,
-    PrimaryGuild,
-    PrivateUserProjection,
-    PublicUser,
-    PublicUserProjection,
-    UserPrivate,
-} from "#harmony/schemas";
+import { AvatarDecorationData, Collectibles, DisplayNameStyle, PrimaryGuild, PrivateUserProjection, PublicUser, PublicUserProjection, UserPrivate } from "#harmony/schemas";
 import { ChannelType } from "#harmony/schemas";
 import { JsonNumber } from "../util/Decorators.js";
 

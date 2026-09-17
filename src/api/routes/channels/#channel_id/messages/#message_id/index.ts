@@ -17,7 +17,6 @@
 */
 
 import {
-    Attachment,
     Channel,
     Message,
     MessageCreateEvent,
@@ -28,7 +27,6 @@ import {
     emitEvent,
     getPermission,
     getRights,
-    uploadFile,
     NewUrlUserSignatureData,
     Config,
 } from "#harmony/util";

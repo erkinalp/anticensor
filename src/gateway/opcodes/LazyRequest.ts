@@ -160,7 +160,7 @@ export async function onLazyRequest(this: WebSocket, { d }: Payload) {
     if (!s?.(d)) throw new Error("bad schema " + JSON.stringify(s?.errors));
 
     // noinspection JSUnusedLocalSymbols - TODO: implement typing/activities subscriptions
-    const { guild_id, typing, channels, activities, members } = d as LazyRequestSchema;
+    const { guild_id, typing: _typing, channels, activities: _activities, members } = d as LazyRequestSchema;
 
     if (members) {
         // Client has requested a PRESENCE_UPDATE for specific member

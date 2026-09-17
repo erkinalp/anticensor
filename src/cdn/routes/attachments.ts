@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Config, hasValidSignature, NewUrlUserSignatureData, Snowflake, UrlSignResult } from "#harmony/util";
+import { Config, hasValidSignature, NewUrlUserSignatureData, UrlSignResult } from "#harmony/util";
 import { Request, Response, Router } from "express";
 
 import { imageSize } from "image-size";

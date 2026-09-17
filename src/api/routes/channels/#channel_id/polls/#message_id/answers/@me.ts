@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Message, Channel, emitEvent } from "#harmony/util";
+import { Message, emitEvent } from "#harmony/util";
 import { route } from "#harmony/api";
 import { PollPutSchema } from "#harmony/schemas";
 import { Request, Response, Router } from "express";

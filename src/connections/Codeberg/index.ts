@@ -17,7 +17,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Config, ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
+import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { CodebergSettings } from "./CodebergSettings.js";
 import { ConnectionCallbackSchema } from "#harmony/schemas";
 

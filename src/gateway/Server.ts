@@ -18,8 +18,8 @@
 
 import "../util/initEnv.js";
 
-import { checkToken, closeDatabase, Config, initDatabase, initEvent, Rights } from "#harmony/util";
-import { Connection, openConnections } from "./events/Connection.js";
+import { closeDatabase, Config, initDatabase, initEvent } from "#harmony/util";
+import { Connection } from "./events/Connection.js";
 import http from "http";
 import { cleanupOnStartup } from "./util/index.js";
 import { randomString } from "#harmony/api";

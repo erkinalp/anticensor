@@ -73,7 +73,6 @@ router.get("/", route({ permission: null }), async (req: Request, res: Response)
             },
         });
 
-    const body = req.body as ConnectionCallbackSchema;
     const userId = connection.getUserId(req.query.state as string);
     const connectedAccnt = await connection.handleCallbackGet(req.query as { [key: string]: string });
 

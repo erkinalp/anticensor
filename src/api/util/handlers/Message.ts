@@ -23,7 +23,6 @@ import {
     Attachment,
     Channel,
     Config,
-    EmbedCache,
     emitEvent,
     EVERYONE_MENTION,
     getPermission,
@@ -32,7 +31,6 @@ import {
     HERE_MENTION,
     Message,
     MessageCreateEvent,
-    MessageUpdateEvent,
     Role,
     ROLE_MENTION,
     Sticker,
@@ -42,7 +40,6 @@ import {
     Webhook,
     handleFile,
     Permissions,
-    normalizeUrl,
     DiscordApiErrors,
     CloudAttachment,
     ReadState,
@@ -50,7 +47,6 @@ import {
     Session,
     MessageFlags,
     FieldErrors,
-    Snowflake,
     RunningPolls,
 } from "#harmony/util";
 import { HTTPError } from "#lambert-server";
@@ -71,7 +67,6 @@ import {
     UnfurledMediaItem,
     BaseMessageComponents,
     v1CompTypes,
-    PartialUser,
     Poll,
     PollCreationSchema,
 } from "#harmony/schemas";
@@ -337,7 +332,6 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
         [] as { attachment: MessageCreateCloudAttachment; index: number }[],
     );
     let pollid = 1;
-    const saveRunningPoll = opts.poll && !("expiry" in opts.poll);
 
     const poll: Poll | undefined = opts.poll
         ? "expiry" in opts.poll

@@ -19,7 +19,6 @@
 import {
     ConnectedAccount,
     Interaction,
-    Message,
     Invite,
     Role,
     Emoji,

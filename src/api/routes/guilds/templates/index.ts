@@ -17,7 +17,7 @@
 */
 
 import { route } from "#harmony/api";
-import { Config, DiscordApiErrors, Guild, Member, Snowflake, Tag, Template } from "#harmony/util";
+import { Config, DiscordApiErrors, Guild, Member, Tag, Template } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { HTTPError } from "#lambert-server";
 import { ChannelType, GuildTemplateCreateSchema } from "#harmony/schemas";
@@ -74,7 +74,7 @@ router.post("/:template_code", route({ requestBody: "GuildTemplateCreateSchema",
 });
 
 async function getTemplate(code: string): Promise<Template> {
-    const { allowDiscordTemplates, allowRaws, enabled } = Config.get().templates;
+    const { allowDiscordTemplates, enabled } = Config.get().templates;
 
     if (!enabled) throw new HTTPError("Template creation & usage is disabled on this instance.", 403);
 

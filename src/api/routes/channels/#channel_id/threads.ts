@@ -16,22 +16,8 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { handleMessage, postHandleMessage, route, sendMessage, uploadFiles } from "#harmony/api";
-import {
-    Channel,
-    emitEvent,
-    User,
-    uploadFile,
-    Attachment,
-    Member,
-    ReadState,
-    MessageCreateEvent,
-    FieldErrors,
-    getPermission,
-    ThreadMember,
-    Message,
-    ChannelFlags,
-} from "#harmony/util";
+import { postHandleMessage, route, sendMessage, uploadFiles } from "#harmony/api";
+import { Channel, emitEvent, User, Member, ReadState, MessageCreateEvent, FieldErrors, getPermission, ThreadMember, Message, ChannelFlags } from "#harmony/util";
 import { ChannelType, MessageType, ThreadCreationSchema, MessageCreateAttachment, MessageCreateCloudAttachment } from "#harmony/schemas";
 
 import { Request, Response, Router } from "express";
@@ -218,7 +204,7 @@ router.get(
     }),
     async (req: Request, res: Response) => {
         // noinspection JSUnusedLocalSymbols - ???
-        const { name, slop, tag, tag_setting, archived, sort_by, sort_order, limit, offset, max_id, min_id } = req.query as Record<string, string | undefined>;
+        const { name, tag, tag_setting, archived, sort_by, sort_order, limit, offset } = req.query as Record<string, string | undefined>;
         const tags = tag ? tag.split(",") : [];
         const { channel_id } = req.params as Record<string, string>;
 

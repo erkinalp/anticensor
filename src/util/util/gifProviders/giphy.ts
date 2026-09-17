@@ -1,5 +1,5 @@
 import { Config } from "#harmony/util";
-import { GifResponse, TenorCategoriesResults, TenorGif, TenorTrendingResults, TrendingResponse } from "#harmony/schemas";
+import { GifResponse, TrendingResponse } from "#harmony/schemas";
 import { GifProvider } from "./gifProvider.js";
 import { HTTPError } from "../lambert-server/index.js";
 interface GiphyGif {

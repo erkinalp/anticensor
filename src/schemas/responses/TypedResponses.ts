@@ -18,9 +18,9 @@
 
 import { GeneralConfiguration, LimitsConfiguration } from "../../util/config/types/index.js";
 import { DmChannelDTO } from "../../util/dtos/index.js";
-import { Application, BackupCode, Categories, Channel, Emoji, Guild, Invite, Member, Message, Role, Sticker, StickerPack, Template, Webhook } from "#harmony/util";
+import { Application, BackupCode, Categories, Channel, Guild, Invite, Member, Message, Role, Template, Webhook } from "#harmony/util";
 import { GuildVoiceRegion } from "./GuildVoiceRegionsResponse.js";
-import { GuildBansResponse, GuildCreateResponse, PrivateUser, PublicMember, PublicUser } from "#harmony/schemas";
+import { GuildCreateResponse, PrivateUser, PublicMember, PublicUser } from "#harmony/schemas";
 
 // TODO: remove this entire file!
 // removes internal properties from the guild class
