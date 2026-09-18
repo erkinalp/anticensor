@@ -63,8 +63,6 @@ router.get(
             relations: { bot: true },
         });
 
-        // TODO: use DiscordApiErrors
-        // findOneOrFail throws code 404
         if (!app) throw DiscordApiErrors.UNKNOWN_APPLICATION;
         if (!app.bot) throw DiscordApiErrors.OAUTH2_APPLICATION_BOT_ABSENT;
 
@@ -121,7 +119,7 @@ router.get(
                 id: user.id,
                 username: user.username,
                 avatar: user.avatar,
-                avatar_decoration: null, // TODO
+                avatar_decoration: user.avatar_decoration_data,
                 discriminator: user.discriminator,
                 public_flags: user.public_flags,
             },
@@ -143,7 +141,7 @@ router.get(
                 id: bot.id,
                 username: bot.username,
                 avatar: bot.avatar,
-                avatar_decoration: null, // TODO
+                avatar_decoration: bot.avatar_decoration_data,
                 discriminator: bot.discriminator,
                 public_flags: bot.public_flags,
                 bot: true,
