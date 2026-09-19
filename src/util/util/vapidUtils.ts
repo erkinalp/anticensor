@@ -4,7 +4,6 @@ import { default as push } from "web-push";
 let cachedKeypair: undefined | { publicKey: string; privateKey: string } = undefined;
 let lastFsCheck: number = 0;
 export async function loadOrGenerateVapidKeypair() {
-    console.log(push.generateVAPIDKeys);
     if (cachedKeypair) {
         // check for file deletion every minute
         if (Date.now() - lastFsCheck > 60000) {
