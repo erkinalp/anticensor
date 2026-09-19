@@ -18,11 +18,12 @@
 
 import { Router, Response, Request } from "express";
 import { route } from "#harmony/api";
+import { RegisterDeviceSchema } from "#harmony/schemas";
 
 const router = Router({ mergeParams: true });
 
-router.post("/", route({ permission: null }), (req: Request, res: Response) => {
-    // TODO:
+router.post("/", route({ permission: null, requestBody: "RegisterDeviceSchema" }), async (req: Request, res: Response) => {
+    const body = req.body as RegisterDeviceSchema;
     res.sendStatus(204);
 });
 
