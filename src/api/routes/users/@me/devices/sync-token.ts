@@ -18,7 +18,7 @@
 
 import { Router, Response, Request } from "express";
 import { route } from "#harmony/api";
-import { Device } from "../../../../../util/entities/Device.js";
+import { Device } from "#harmony/util";
 
 const router = Router({ mergeParams: true });
 

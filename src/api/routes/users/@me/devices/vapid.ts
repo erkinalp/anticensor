@@ -18,8 +18,7 @@
 
 import { Router, Response, Request } from "express";
 import { route } from "#harmony/api";
-import { Device } from "../../../../../util/entities/Device.js";
-import { loadOrGenerateVapidKeypair } from "#harmony/util";
+import { loadOrGenerateVapidKeypair, Device } from "#harmony/util";
 import { RegisterVapidSchema } from "#harmony/schemas";
 import { default as push } from "web-push";
 
