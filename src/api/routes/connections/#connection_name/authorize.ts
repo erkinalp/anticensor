@@ -39,7 +39,6 @@ router.get("/", route({ permission: null }), async (req: Request, res: Response)
                 message: "This connection has been disabled server-side.",
             },
         });
-    console.log(req.query);
 
     res.json({
         url: await connection.getAuthorizationUrl(req.user_id, req.query as Record<string, string>),
