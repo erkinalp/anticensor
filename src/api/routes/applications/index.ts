@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { route } from "#harmony/api";
+import { randomString, route } from "#harmony/api";
 import { Application, Config, createAppBotUser, trimSpecial } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { ApplicationCreateSchema } from "#harmony/schemas";
@@ -37,6 +37,11 @@ router.get(
         const results = await Application.find({
             where: { owner: { id: req.user_id } },
             relations: { owner: true, bot: true },
+        });
+        results.forEach((_) => {
+            if (_.verify_key !== "IMPLEMENTME") return;
+            _.verify_key = randomString(30);
+            _.save();
         });
         res.json(results.map((_) => _.toJSON())).status(200);
     },
@@ -62,7 +67,7 @@ router.post(
             description: "",
             bot_public: true,
             owner: req.user,
-            verify_key: "IMPLEMENTME",
+            verify_key: randomString(30),
             flags: 0,
         });
 
