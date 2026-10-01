@@ -187,7 +187,7 @@ export class Member extends BaseClassWithoutId {
         if (guild.owner_id === user_id) throw new Error("The owner cannot be removed from the guild");
         const member = await Member.findOne({
             where: { id: user_id, guild_id },
-            relations: { user: true },
+            relations: { user: true, roles: true },
         });
         if (!member) return;
 
@@ -211,11 +211,12 @@ export class Member extends BaseClassWithoutId {
                 data: { guild_id, user: member.user.toPublicUser() },
                 guild_id,
             } satisfies GuildMemberRemoveEvent),
+            ...member.roles.filter((role) => role.tags?.bot_id === member.user.id).map((_) => _.remove()),
         ]);
     }
 
     static async addRole(user_id: string, guild_id: string, role_id: string) {
-        const [member] = await Promise.all([
+        const [member, role] = await Promise.all([
             Member.findOneOrFail({
                 where: { id: user_id, guild_id },
                 relations: { user: true, roles: true }, // we don't want to load  the role objects just the ids
@@ -228,10 +229,11 @@ export class Member extends BaseClassWithoutId {
             }),
             Role.findOneOrFail({
                 where: { id: role_id, guild_id },
-                select: { id: true },
+                select: { id: true, managed: true },
             }),
         ]);
-        member.roles.push(Role.create({ id: role_id }));
+        if (role.managed) return;
+        member.roles.push(role);
 
         await Promise.all([
             member.save(),
@@ -248,7 +250,7 @@ export class Member extends BaseClassWithoutId {
     }
 
     static async removeRole(user_id: string, guild_id: string, role_id: string) {
-        const [member] = await Promise.all([
+        const [member, role] = await Promise.all([
             Member.findOneOrFail({
                 where: { id: user_id, guild_id },
                 relations: { user: true, roles: true }, // we don't want to load  the role objects just the ids
@@ -261,6 +263,7 @@ export class Member extends BaseClassWithoutId {
             }),
             Role.findOneOrFail({ where: { id: role_id, guild_id } }),
         ]);
+        if (role.managed) return;
         member.roles = member.roles.filter((x) => x.id !== role_id);
 
         await Promise.all([

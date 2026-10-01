@@ -214,11 +214,15 @@ router.post(
 
         await Member.addToGuild(app.id, body.guild_id);
         if (body.permissions) {
+            const mask = ~perms.bitfield;
             const role = Role.create({
                 managed: true,
                 name: app.name,
-                permissions: body.permissions,
+                permissions: (BigInt(body.permissions) & mask).toString(),
                 guild_id: body.guild_id,
+                tags: {
+                    bot_id: app.bot.id,
+                },
             });
             await role.save();
             await Member.addRole(body.guild_id, req.user_id, role.id);
