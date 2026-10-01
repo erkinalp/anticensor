@@ -30,6 +30,7 @@ export interface ApplicationModifySchema {
     bot_public?: boolean;
     bot_require_code_grant?: boolean;
     flags?: number;
+    redirect_uris?: string[];
     custom_install_url?: string;
     guild_id?: string;
     /*install_params?: { TODO: Validation
