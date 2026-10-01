@@ -223,6 +223,11 @@ router.post(
                 tags: {
                     bot_id: app.bot.id,
                 },
+                color: 0,
+                colors: { primary_color: 0 },
+                hoist: false,
+                mentionable: false,
+                position: 1,
             });
             await role.save();
             await Member.addRole(body.guild_id, req.user_id, role.id);
