@@ -165,6 +165,6 @@ export default class MastodonConnection extends Connection {
     }
 
     async handleCallback(_: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
-        throw new Error("This is not used by lichess, you should never see this message");
+        throw new Error("This is not used by mastodon, you should never see this message");
     }
 }
