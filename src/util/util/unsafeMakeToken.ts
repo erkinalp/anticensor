@@ -62,7 +62,7 @@ export async function loadOrGenerateKeypair() {
     return (cachedKeypair = { privateKey, publicKey, fingerprint });
 }
 
-export async function unsafeMakeToken(id: string, session_id: string, intents = 0): Promise<string | undefined> {
+export async function unsafeMakeToken(id: string, session_id: string | undefined, intents = 0): Promise<string | undefined> {
     const keyPair = await loadOrGenerateKeypair();
     const iat = Math.floor(Date.now() / 1000);
     return new Promise((res, rej) => {

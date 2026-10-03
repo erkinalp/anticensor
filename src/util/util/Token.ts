@@ -66,10 +66,13 @@ export const checkToken = async (
         relations?: FindOptionsRelations<User>;
         ipAddress?: string;
         fingerprint?: string;
+        sessionLess?: boolean;
     },
 ): Promise<userFull> => {
     const ret = await checkTokenInt(token, opts);
     if (!ret.user) throw new HTTPError("Internal token not allowed");
+    if (ret.decoded.intents) throw new HTTPError("Tokens with intents are not allowed");
+    if (!ret.session && !opts?.sessionLess) throw new HTTPError("Token does not have a session");
     return ret as userFull;
 };
 const verifiedTokens = new Map<string, true | jwt.VerifyErrors>();

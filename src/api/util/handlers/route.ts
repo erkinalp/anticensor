@@ -16,11 +16,12 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { DiscordApiErrors, EVENT, FieldErrors, PermissionResolvable, Permissions, RightResolvable, Rights, SpacebarApiErrors, getPermission, getRights } from "#harmony/util";
+import { DiscordApiErrors, EVENT, FieldErrors, PermissionResolvable, Permissions, RightResolvable, Rights, SpacebarApiErrors, User, getPermission, getRights } from "#harmony/util";
 import { AsyncValidateFunction, ValidateFunction } from "ajv";
 import { NextFunction, Request, Response } from "express";
 import { ajv } from "#harmony/schemas";
 import { BigNumber } from "bignumber.js";
+import crypto from "crypto";
 
 const ignoredRequestSchemas = [
     // skip validation for settings proto JSON updates - TODO: figure out if this even possible to fix?
@@ -67,6 +68,11 @@ export interface RouteOptions {
     };
     deprecated?: boolean;
     spacebarOnly?: boolean;
+    mfa?: {
+        enabled: true;
+        required?: boolean;
+        password_fallback?: boolean;
+    };
     // test?: {
     // 	response?: RouteResponse;
     // 	body?: unknown;
@@ -113,14 +119,14 @@ export function bigNumberToString(obj1: unknown) {
         }
     }
 }
-let func = undefined as undefined | ((opts: RouteOptions)=>void)
-export function routeHandle(func2:(opts: RouteOptions)=>void){
-    func=func2
+let func = undefined as undefined | ((opts: RouteOptions) => void);
+export function routeHandle(func2: (opts: RouteOptions) => void) {
+    func = func2;
 }
 export function route(opts: RouteOptions) {
-    if(func) {
+    if (func) {
         func(opts);
-        return ()=>{};
+        return () => {};
     }
     let validate: ValidateFunction | AsyncValidateFunction | undefined;
     if (opts.requestBody) {
@@ -157,6 +163,24 @@ export function route(opts: RouteOptions) {
             }
         }
         bigNumberToString(req.body);
+
+        if (opts.mfa) {
+            const u = await User.findOneOrFail({
+                where: { id: req.user_id },
+                select: { data: true, id: true, totp_secret: true, mfa_enabled: true, webauthn_enabled: true, security_keys: true },
+                relations: { security_keys: true, settings: true },
+            });
+            const h = req.headers["x-discord-mfa-authorization"];
+            const mfa = await u.verifyMFA(typeof h === "string" ? h : req.token.iat, opts.mfa.password_fallback);
+            if (mfa) {
+                res.status(401).json({
+                    message: "Two factor is required for this operation",
+                    code: 60003,
+                    mfa,
+                });
+                return;
+            }
+        }
 
         if (validate && !ignoredRequestSchemas.includes(opts.requestBody!)) {
             if (opts.stripNulls) {

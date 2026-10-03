@@ -18,8 +18,8 @@
 
 import { Request } from "express";
 import { Column, Entity, JoinColumn, OneToMany, OneToOne } from "typeorm";
-import { Channel, Config, Email, FieldErrors, Snowflake, trimSpecial } from "../index.js";
-import { convertTimestamp, Random } from "../util/index.js";
+import { BackupCode, Channel, Config, Email, FieldErrors, Snowflake, trimSpecial } from "../index.js";
+import { checkToken, convertTimestamp, generateWebAuthnTicket, Random, WebAuthn } from "../util/index.js";
 import { BaseClass } from "./BaseClass.js";
 import { ConnectedAccount } from "./ConnectedAccount.js";
 import { Member } from "./Member.js";
@@ -40,6 +40,7 @@ import {
 } from "#harmony/schemas";
 import { ChannelType } from "#harmony/schemas";
 import { JsonNumber } from "../util/Decorators.js";
+import crypto from "crypto";
 
 @Entity({
     name: "users",
@@ -195,6 +196,107 @@ export class User extends BaseClass {
 
     @Column({ type: "simple-json", nullable: true })
     primary_guild?: PrimaryGuild;
+
+    async verifyMFA(
+        token: string | number,
+        password = false,
+    ): Promise<
+        | false
+        | {
+              methods: {
+                  type: string;
+                  challenge?: string;
+                  backup_codes_allowed?: boolean;
+              }[];
+              ticket: string;
+          }
+    > {
+        let iat: number;
+        const methods = [] as {
+            type: string;
+            challenge?: string;
+            backup_codes_allowed?: boolean;
+        }[];
+
+        if (this.webauthn_enabled) {
+            methods.push({
+                type: "webauthn",
+            });
+        }
+
+        if (this.totp_secret) {
+            methods.push({
+                type: "totp",
+            });
+        }
+
+        let pword = false;
+
+        if (password && !methods.length) {
+            pword = true;
+            methods.push({
+                type: "password",
+            });
+        }
+
+        if (typeof token === "string") {
+            const c = await checkToken(token, {
+                sessionLess: true,
+            });
+            if (c.user.id !== this.id) return false;
+            iat = c.decoded.iat;
+        } else {
+            if (methods.length === 0) return false;
+            iat = token;
+        }
+
+        if (iat + 300 > Date.now() / 1000) {
+            return false;
+        }
+        const webauth = methods.find((_) => _.type === "webauthn");
+        let ticket: string;
+        if (webauth && WebAuthn.fido2) {
+            const options = await WebAuthn.fido2.assertionOptions();
+            const challenge = JSON.stringify({
+                publicKey: {
+                    ...options,
+                    challenge: Buffer.from(options.challenge).toString("base64"),
+                    allowCredentials: this.security_keys.map((x) => ({
+                        id: x.key_id,
+                        type: "public-key",
+                    })),
+                    transports: ["usb", "ble", "nfc"],
+                    timeout: 60000,
+                },
+            });
+
+            ticket = await generateWebAuthnTicket(challenge);
+            webauth.challenge = challenge;
+        } else {
+            ticket = crypto.randomBytes(40).toString("hex") + (pword ? "-password" : "");
+        }
+
+        const backups = methods.find((_) => _.type === "totp");
+        if (backups) {
+            backups.backup_codes_allowed = await BackupCode.exists({
+                where: {
+                    user: {
+                        id: this.id,
+                    },
+                    expired: false,
+                },
+            });
+            if (backups.backup_codes_allowed) {
+                methods.push({
+                    type: "backup",
+                });
+            }
+        }
+        this.totp_last_ticket = ticket;
+        this.save();
+
+        return { methods, ticket };
+    }
 
     // TODO: I don't like this method?
     validate() {

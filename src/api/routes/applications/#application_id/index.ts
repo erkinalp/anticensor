@@ -62,6 +62,10 @@ router.patch(
             },
         },
         permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const body = req.body as ApplicationModifySchema;
@@ -72,8 +76,6 @@ router.patch(
         });
 
         if (app.owner.id != req.user_id) throw DiscordApiErrors.ACTION_NOT_AUTHORIZED_ON_APPLICATION;
-
-        if (app.owner.totp_secret && (!req.body.code || !verifyToken(app.owner.totp_secret, req.body.code))) throw new HTTPError(req.i18n.login.INVALID_TOTP_CODE(), 60008);
 
         if (body.name?.trim() == "") {
             throw FieldErrors({

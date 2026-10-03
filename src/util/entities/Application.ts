@@ -121,6 +121,10 @@ export class Application extends BaseClass {
     @Column({ nullable: true, select: false })
     secret?: string;
 
+    isAuthed(user: User) {
+        return this.owner.id === user.id;
+    }
+
     //just for us
 
     //@Column({ type: "simple-array", nullable: true })
