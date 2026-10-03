@@ -118,6 +118,9 @@ export class Application extends BaseClass {
     @Column({ nullable: true })
     custom_install_url?: string;
 
+    @Column({ nullable: true, select: false })
+    secret?: string;
+
     //just for us
 
     //@Column({ type: "simple-array", nullable: true })
