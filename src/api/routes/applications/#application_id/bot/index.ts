@@ -19,8 +19,6 @@
 import { route } from "#harmony/api";
 import { Application, DiscordApiErrors, FieldErrors, User, checkUsername, createAppBotUser, generateToken, handleFile } from "#harmony/util";
 import { Request, Response, Router } from "express";
-import { HTTPError } from "#lambert-server";
-import { verifyToken } from "node-2fa";
 import { BotModifySchema } from "#harmony/schemas";
 
 const router: Router = Router({ mergeParams: true });
@@ -66,6 +64,10 @@ router.post(
             },
         },
         permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const app = await Application.findOneOrFail({
@@ -76,8 +78,6 @@ router.post(
         const owner = app.owner;
 
         if (owner.id != req.user_id || !bot) throw DiscordApiErrors.ACTION_NOT_AUTHORIZED_ON_APPLICATION;
-
-        if (owner.totp_secret && (!req.body.code || !verifyToken(owner.totp_secret, req.body.code))) throw new HTTPError(req.i18n.login.INVALID_TOTP_CODE(), 60008);
 
         bot.data = { hash: undefined, valid_tokens_since: new Date() };
 

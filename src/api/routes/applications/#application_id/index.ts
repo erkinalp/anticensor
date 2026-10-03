@@ -20,7 +20,6 @@ import { route } from "#harmony/api";
 import { Application, DiscordApiErrors, FieldErrors, Guild, handleFile, User } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { HTTPError } from "#lambert-server";
-import { verifyToken } from "node-2fa";
 import { ApplicationModifySchema } from "#harmony/schemas";
 
 const router: Router = Router({ mergeParams: true });
@@ -124,6 +123,10 @@ router.post(
             },
         },
         permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const app = await Application.findOneOrFail({
@@ -132,7 +135,6 @@ router.post(
         });
         if (app.owner.id != req.user_id) throw DiscordApiErrors.ACTION_NOT_AUTHORIZED_ON_APPLICATION;
 
-        if (app.owner.totp_secret && (!req.body.code || !verifyToken(app.owner.totp_secret, req.body.code))) throw new HTTPError(req.i18n.login.INVALID_TOTP_CODE(), 60008);
         if (app.bot) {
             await User.delete({ id: app.id });
         }
