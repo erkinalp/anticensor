@@ -38,11 +38,6 @@ router.get(
             where: { owner: { id: req.user_id } },
             relations: { owner: true, bot: true },
         });
-        results.forEach((_) => {
-            if (_.verify_key !== "IMPLEMENTME") return;
-            _.verify_key = randomString(30);
-            _.save();
-        });
         res.json(results.map((_) => _.toJSON())).status(200);
     },
 );
@@ -67,7 +62,7 @@ router.post(
             description: "",
             bot_public: true,
             owner: req.user,
-            verify_key: randomString(30),
+            verify_key: "IMPLEMENTME",
             flags: 0,
         });
 
