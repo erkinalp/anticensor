@@ -75,7 +75,6 @@ export * from "./SettingsProtoUpdateSchema.js";
 export * from "./TeamCreateSchema.js";
 export * from "./TemplateCreateSchema.js";
 export * from "./TemplateModifySchema.js";
-export * from "./TotpDisableSchema.js";
 export * from "./TotpEnableSchema.js";
 export * from "./TotpSchema.js";
 export * from "./UploadAttachmentRequestSchema.js";
