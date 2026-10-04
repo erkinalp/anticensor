@@ -121,8 +121,8 @@ export class Application extends BaseClass {
     @Column({ nullable: true, select: false })
     secret?: string;
 
-    isAuthed(user: User) {
-        return this.owner.id === user.id;
+    isAuthed(user: string) {
+        return this.owner.id === user;
     }
 
     //just for us

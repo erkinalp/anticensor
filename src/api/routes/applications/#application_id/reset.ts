@@ -23,7 +23,7 @@ import { HTTPError } from "#lambert-server";
 import crypto from "crypto";
 
 const router: Router = Router({ mergeParams: true });
-router.get(
+router.post(
     "/",
     route({
         permission: null,
@@ -36,9 +36,9 @@ router.get(
         const app = await Application.findOneOrFail({
             where: { id: req.params.application_id as string },
             select: { secret: true, id: true, owner: true, team: true },
-            relations: { bot: true, team: true },
+            relations: { bot: true, team: true, owner: true },
         });
-        if (!app.isAuthed(req.user)) throw new HTTPError("Not authorized for this app");
+        if (!app.isAuthed(req.user_id)) throw new HTTPError("Not authorized for this app");
         app.secret = crypto.randomBytes(40).toString("hex");
         await app.save();
         res.json({
