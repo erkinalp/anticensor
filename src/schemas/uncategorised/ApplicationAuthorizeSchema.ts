@@ -19,7 +19,7 @@
 export interface ApplicationAuthorizeSchema {
     authorize: boolean;
     guild_id: string;
-    permissions: string;
+    permissions?: string;
     captcha_key?: string;
     /**
      * @minLength 6

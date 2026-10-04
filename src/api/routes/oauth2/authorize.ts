@@ -20,9 +20,11 @@ import { route } from "#harmony/api";
 import { ApiError, Application, DiscordApiErrors, FieldErrors, Member, Permissions, User, getPermission, Role } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { ApplicationAuthorizeSchema } from "#harmony/schemas";
+import crypto from "crypto";
+
 const router = Router({ mergeParams: true });
 
-// TODO: scopes, other oauth types
+const codes = {} as Record<string, { app_id: string; user_id: string; scopes: string[] }>;
 
 router.get(
     "/",
@@ -46,7 +48,7 @@ router.get(
     }),
     async (req: Request, res: Response) => {
         // const { client_id, scope, response_type, redirect_url } = req.query;
-        const { client_id } = req.query;
+        const { client_id, scope, response_type, redirect_uri, state } = req.query;
         if (!(typeof client_id === "string")) {
             throw FieldErrors({
                 client_id: {
@@ -180,9 +182,44 @@ router.post(
     async (req: Request, res: Response) => {
         const body = req.body as ApplicationAuthorizeSchema;
         // const { client_id, scope, response_type, redirect_url } = req.query;
-        const { client_id } = req.query;
+        const { client_id, scope, response_type, state } = req.query;
+        let { redirect_uri } = req.query;
+        if (scope !== "bot" && scope !== "code" && scope !== "token") {
+            throw FieldErrors({
+                client_id: {
+                    code: "BASE_TYPE_REQUIRED",
+                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
+                },
+            });
+        }
+        if (scope !== "bot" && (!response_type || !redirect_uri)) {
+            throw FieldErrors({
+                client_id: {
+                    code: "BASE_TYPE_REQUIRED",
+                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
+                },
+            });
+        }
 
-        if (!client_id) {
+        if (!(typeof client_id === "string") || !(typeof scope === "string")) {
+            throw FieldErrors({
+                client_id: {
+                    code: "BASE_TYPE_REQUIRED",
+                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
+                },
+            });
+        }
+        const scopes = scope.split(",");
+
+        if (response_type instanceof Object || (typeof response_type === "string" && !(response_type === "code" || response_type === "token"))) {
+            throw FieldErrors({
+                client_id: {
+                    code: "BASE_TYPE_REQUIRED",
+                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
+                },
+            });
+        }
+        if (redirect_uri instanceof Object) {
             throw FieldErrors({
                 client_id: {
                     code: "BASE_TYPE_REQUIRED",
@@ -212,30 +249,68 @@ router.post(
         if (!app) throw new ApiError("Unknown Application", 10002, 404);
         if (!app.bot) throw new ApiError("OAuth2 application does not have a bot", 50010, 400);
 
-        await Member.addToGuild(app.id, body.guild_id);
-        if (body.permissions) {
-            const mask = ~perms.bitfield;
-            const role = Role.create({
-                managed: true,
-                name: app.name,
-                permissions: (BigInt(body.permissions) & mask).toString(),
-                guild_id: body.guild_id,
-                tags: {
-                    bot_id: app.bot.id,
+        if (redirect_uri && !app.redirect_uris.includes(redirect_uri)) {
+            throw FieldErrors({
+                client_id: {
+                    code: "BASE_TYPE_REQUIRED",
+                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
                 },
-                color: 0,
-                colors: { primary_color: 0 },
-                hoist: false,
-                mentionable: false,
-                position: 1,
             });
-            await role.save();
-            await Member.addRole(body.guild_id, req.user_id, role.id);
+        }
+        if (response_type) redirect_uri = app.redirect_uris[0];
+        if (redirect_uri) {
+            const url = new URL(redirect_uri);
+            if (url.protocol !== "https:")
+                throw FieldErrors({
+                    client_id: {
+                        code: "BASE_TYPE_REQUIRED",
+                        message: req.i18n.field.BASE_TYPE_REQUIRED(),
+                    },
+                });
         }
 
-        return res.json({
-            location: "/oauth2/authorized", // redirect URL
-        });
+        if (scopes.includes("bot")) {
+            await Member.addToGuild(app.id, body.guild_id);
+            if (body.permissions) {
+                const mask = ~perms.bitfield;
+                const role = Role.create({
+                    managed: true,
+                    name: app.name,
+                    permissions: (BigInt(body.permissions) & mask).toString(),
+                    guild_id: body.guild_id,
+                    tags: {
+                        bot_id: app.bot.id,
+                    },
+                    color: 0,
+                    colors: { primary_color: 0 },
+                    hoist: false,
+                    mentionable: false,
+                    position: 1,
+                });
+                await role.save();
+                await Member.addRole(body.guild_id, req.user_id, role.id);
+            }
+        }
+
+        if (scope === "bot") {
+            res.json({
+                location: redirect_uri ?? "", // redirect URL
+            });
+        } else {
+            if (response_type === "code") {
+                const url = new URL(redirect_uri!);
+                if (typeof state === "string") url.searchParams.set("state", state);
+                const code = crypto.randomBytes(20).toString("hex");
+                codes[code] = {
+                    app_id: app.id,
+                    user_id: req.user_id,
+                    scopes,
+                };
+                res.json({
+                    location: url.toString(),
+                });
+            }
+        }
     },
 );
 
