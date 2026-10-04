@@ -26,12 +26,11 @@ const router: Router = Router({ mergeParams: true });
 router.get(
     "/",
     route({
-        responses: {
-            200: {
-                body: "ApplicationSkusResponse",
-            },
-        },
         permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const app = await Application.findOneOrFail({
