@@ -20,6 +20,7 @@ import { Application } from "#harmony/util";
 import { route } from "#harmony/api";
 import { Request, Response, Router } from "express";
 import { HTTPError } from "#lambert-server";
+import crypto from "crypto";
 
 const router: Router = Router({ mergeParams: true });
 //TODO stub
@@ -40,6 +41,11 @@ router.get(
             relations: { bot: true, team: true },
         });
         if (!app.isAuthed(req.user)) throw new HTTPError("Not authorized for this app");
+        app.secret = crypto.randomBytes(40).toString("hex");
+        await app.save();
+        res.json({
+            secret: app.secret,
+        });
     },
 );
 
