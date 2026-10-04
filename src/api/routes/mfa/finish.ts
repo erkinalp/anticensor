@@ -57,7 +57,6 @@ router.post(
 
         switch (mfa_type) {
             case "webauthn": {
-                await User.update({ id: user.id }, { totp_last_ticket: "" });
                 if (!WebAuthn.fido2) {
                     // TODO: I did this for typescript and I can't use !
                     throw new Error("WebAuthn not enabled");
@@ -96,13 +95,11 @@ router.post(
                 break;
             }
             case "totp": {
-                await User.update({ id: user.id }, { totp_last_ticket: "" });
                 const ret = verifyToken(user.totp_secret || "", data);
                 if (!ret || ret.delta != 0) throw new HTTPError(req.i18n.login.INVALID_TOTP_CODE(), 60008);
                 break;
             }
             case "password": {
-                await User.update({ id: user.id }, { totp_last_ticket: "" });
                 if (!ticket.endsWith("-password")) throw new HTTPError("password isn't allowed");
                 const same_password = await bcrypt.compare(data, user.data.hash || "");
                 if (!same_password) throw new HTTPError("bad password");
@@ -126,6 +123,7 @@ router.post(
             default:
                 mfa_type satisfies never;
         }
+        await User.update({ id: user.id }, { totp_last_ticket: "" });
 
         res.json({
             token: await unsafeMakeToken(user.id, undefined),

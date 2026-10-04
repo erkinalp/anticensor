@@ -28,7 +28,6 @@ const router = Router({ mergeParams: true });
 router.post(
     "/",
     route({
-        requestBody: "TotpDisableSchema",
         responses: {
             200: {
                 body: "TokenOnlyResponse",
@@ -38,21 +37,11 @@ router.post(
             },
         },
         permission: null,
+        mfa: {
+            enabled: true,
+        },
     }),
     async (req: Request, res: Response) => {
-        const body = req.body as TotpDisableSchema;
-
-        const user = await User.findOneOrFail({
-            where: { id: req.user_id },
-            select: { totp_secret: true },
-        });
-
-        const backup = await BackupCode.findOne({ where: { code: body.code } });
-        if (!backup) {
-            const ret = verifyToken(user.totp_secret || "", body.code);
-            if (!ret || ret.delta != 0) throw new HTTPError(req.i18n.login.INVALID_TOTP_CODE(), 60008);
-        }
-
         await User.update(
             { id: req.user_id },
             {
