@@ -23,7 +23,6 @@ import { HTTPError } from "#lambert-server";
 import crypto from "crypto";
 
 const router: Router = Router({ mergeParams: true });
-//TODO stub
 router.get(
     "/",
     route({
