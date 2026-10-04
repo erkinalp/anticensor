@@ -70,6 +70,10 @@ router.post(
             },
         },
         permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         if (!WebAuthn.fido2) {
