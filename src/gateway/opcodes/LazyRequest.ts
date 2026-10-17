@@ -45,8 +45,8 @@ async function getMembers(guild_id: string, range: [number, number]) {
                 .orderBy("_status", "DESC")
                 .addOrderBy("role.position", "DESC")
                 .addOrderBy("user.username", "ASC")
-                .offset(Number(range[0]) || 0)
-                .limit(Number(range[1]) || 100)
+                .skip(range[0])
+                .take(range[1] - range[0] + 1)
                 .getMany()) ?? [];
     } catch (e) {
         console.error(`LazyRequest`, e);
