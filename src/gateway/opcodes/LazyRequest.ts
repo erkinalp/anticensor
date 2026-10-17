@@ -204,7 +204,7 @@ export async function onLazyRequest(this: WebSocket, { d }: Payload) {
                     t: "PRESENCE_UPDATE",
                     d: {
                         user: user,
-                        activities: session?.activities || [],
+                        activities: session?.publicActivities || [],
                         client_status: session?.client_status,
                         status: session?.getPublicStatus() || "offline",
                     } as Presence,
