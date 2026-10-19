@@ -25,7 +25,6 @@ const totalSw = Stopwatch.startNew();
 import getRouteDescriptions from "./util/getRouteDescriptions.js";
 import path from "path";
 import fs from "fs";
-import { NO_AUTHORIZATION_ROUTES } from "../dist/api/middlewares/Authentication.js";
 import pkg from "picocolors";
 import type schematype from "../assets/schemas.json";
 const { bgRedBright, bgYellow, black, bgYellowBright, blue, white } = pkg;
@@ -145,12 +144,7 @@ async function apiRoutes(missingRoutes: any) {
         obj["x-permission-required"] = route.permission;
         obj["x-fires-event"] = route.event;
 
-        if (
-            !NO_AUTHORIZATION_ROUTES.some((x) => {
-                if (typeof x === "string") return (method.toUpperCase() + " " + path).startsWith(x);
-                return x.test(method.toUpperCase() + " " + path);
-            })
-        ) {
+        if (!route.noAuth) {
             obj.security = [{ bearer: [] }];
         }
 
