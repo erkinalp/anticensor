@@ -27,7 +27,6 @@ export * from "./Ban.js";
 export * from "./BaseClass.js";
 export * from "./Categories.js";
 export * from "./Channel.js";
-export * from "./ClientRelease.js";
 export * from "./CloudAttachment.js";
 export * from "./Config.js";
 export * from "./ConnectedAccount.js";
