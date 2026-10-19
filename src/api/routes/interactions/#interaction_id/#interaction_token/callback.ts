@@ -164,6 +164,7 @@ router.post(
                     const handle = body.data.components ? handleComps(body.data.components, message.flags) : undefined;
                     await handle?.(message.id, message.author as User, message.channel);
                     message.components = body.data.components;
+                    message.edited_timestamp = new Date();
                     await message.save();
                     emitEvent({
                         event: "MESSAGE_UPDATE",
