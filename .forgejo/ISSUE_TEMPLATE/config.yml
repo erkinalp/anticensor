@@ -3,7 +3,7 @@ contact_links:
     - name: Harmony Documentation
       url: https://redir.fermi.chat/docs
       about: Need documentation and examples for the Harmony? Head over to Harmony's official documentation.
-    - name: Discord User docs
+    - name: Discord User Docs
       url: https://docs.discord.food/
       about: If you need documentation for the various APIs, the user docs are generally accurate enough, assuming we implement the given APIs
     - name: Harmonies Official
