@@ -18,7 +18,7 @@
 
 import { Config, ConnectionConfig, ConnectionLoader, Email, JSONReplacer, WebAuthn, initDatabase, initEvent, registerRoutes, getDatabase, getRevInfoOrFail } from "#harmony/util";
 import { Authentication, CORS, BodyParser, ErrorHandler, initRateLimits, initTranslation } from "./middlewares/index.js";
-import { Request, Response, Router } from "express";
+import { Application, Request, Response, Router } from "express";
 import { Server, ServerOptions } from "#lambert-server";
 import morgan from "morgan";
 import path from "path";
@@ -43,6 +43,7 @@ declare global {
 
 export class SpacebarServer extends Server {
     declare public options: SpacebarServerOptions;
+    realRoot!: Application;
 
     constructor(opts?: Partial<SpacebarServerOptions>) {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -86,6 +87,7 @@ export class SpacebarServer extends Server {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         this.app = api;
+        this.realRoot = app;
 
         api.use(Authentication);
         await initRateLimits(api);
@@ -146,42 +148,6 @@ export class SpacebarServer extends Server {
                 version: getRevInfoOrFail(),
             });
         });
-
-        // current well-known location
-        app.get("/.well-known/spacebar", (req, res) => {
-            res.json({
-                api: (Config.get().api.endpointPublic + "/api/").replace("//api/", "/api/"),
-            });
-        });
-
-        // new well-known location
-        app.get("/.well-known/spacebar/client", (req, res) => {
-            res.json({
-                api: {
-                    baseUrl: Config.get().api.endpointPublic?.split("/api/")[0],
-                    apiVersions: {
-                        default: Config.get().api.defaultVersion,
-                        active: Config.get().api.activeVersions,
-                    },
-                },
-                cdn: {
-                    baseUrl: Config.get().cdn.endpointPublic,
-                },
-                gateway: {
-                    baseUrl: Config.get().gateway.endpointPublic,
-                    encoding: ["etf", "json"],
-                    compression: ["zstd-stream", "zlib-stream", null],
-                },
-            });
-        });
-
-        function isReady(req: Request, res: Response) {
-            if (!getDatabase()) return res.sendStatus(503);
-            return res.sendStatus(200);
-        }
-
-        app.get("/readyz", route({ description: "Get the ready state of the server", permission: null }), isReady);
-        app.get("/healthz", route({ description: "Get the ready state of the server", permission: null }), isReady);
 
         this.app.use(ErrorHandler);
 

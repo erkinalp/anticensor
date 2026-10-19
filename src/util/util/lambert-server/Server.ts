@@ -49,6 +49,7 @@ export class Server {
         if (path.endsWith("/index")) path = path.slice(0, -6); // delete index from path
         if (!path.length) path = "/"; // first root index.js file must have a / path
         file = file.replaceAll("#", "%23");
+        path = path.replaceAll("-.", ".");
 
         try {
             let router = await import(file);
@@ -56,7 +57,16 @@ export class Server {
             if (router.default) router = router.default;
             if (!router || router?.prototype?.constructor?.name !== "router") throw `File doesn't export any default router`;
 
-            this.app.use(path, <Router>router);
+            let app = this.app;
+
+            if (path.startsWith("/-") && "realRoot" in this) {
+                console.log("route", path);
+                app = this.realRoot as Application;
+
+                path = path.replace("/-", "");
+            }
+
+            app.use(path, <Router>router);
 
             if (this.options.serverInitLogging && process.env.LOG_ROUTES !== "false") console.log(`[Server] Route ${path} registered`);
 
