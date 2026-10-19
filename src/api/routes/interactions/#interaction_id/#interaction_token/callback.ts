@@ -30,6 +30,7 @@ router.post(
         stripNulls: true,
         requestBody: "InteractionCallbacksSchema",
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const body = req.body as InteractionCallbacksSchema;

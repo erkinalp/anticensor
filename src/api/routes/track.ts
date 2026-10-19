@@ -26,6 +26,7 @@ router.post(
     route({
         spacebarOnly: false, // Not part of the public OpenAPI schema
         permission: null,
+        noAuth: true,
     }),
     (req: Request, res: Response) => {
         // TODO:

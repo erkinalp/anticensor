@@ -28,6 +28,7 @@ router.post(
             204: {},
         },
         permission: null,
+        noAuth: true,
     }),
     (req: Request, res: Response) => {
         // TODO:

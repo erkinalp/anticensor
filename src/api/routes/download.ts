@@ -32,6 +32,7 @@ router.get(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { platform } = req.query;

@@ -38,6 +38,7 @@ router.post(
         },
         permission: null,
         spacebarOnly: false, // not part of public openapi
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         // const { code, ticket, gift_code_sku_id, login_source } =
