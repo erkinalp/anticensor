@@ -19,7 +19,7 @@
 import { BaseMessageComponents, InteractionCallbackSchema, InteractionCallbacksSchema, InteractionCallbackType, InteractionFailureReason, MessageType } from "#harmony/schemas";
 import { handleComps, route, sendMessage } from "#harmony/api";
 import { Request, Response, Router } from "express";
-import { Config, emitEvent, InteractionSuccessEvent, Message, MessageUpdateEvent, pendingInteractions, User, InteractionFailureEvent } from "#harmony/util";
+import { Config, emitEvent, InteractionSuccessEvent, Message, MessageUpdateEvent, pendingInteractions, User, InteractionFailureEvent, MessageFlags } from "#harmony/util";
 import { HTTPError } from "#util/util/lambert-server";
 
 const router = Router({ mergeParams: true });
@@ -160,10 +160,18 @@ router.post(
                     if (body.data.content && body.data.content.length > Config.get().limits.message.maxCharacters) {
                         throw new HTTPError("Content length over max character limit");
                     }
-                    message.embeds = body.data.embeds || [];
+                    const v2 = (message.flags ?? 0) & Number(MessageFlags.FLAGS.IS_COMPONENTS_V2);
+                    if (v2 && (Object.keys(body.data).length !== 1 || !body.data.components)) {
+                        throw new HTTPError("Comp v2 messages can't contain anything other than components");
+                    }
+
                     const handle = body.data.components ? handleComps(body.data.components, message.flags) : undefined;
                     await handle?.(message.id, message.author as User, message.channel);
-                    message.components = body.data.components;
+                    message.components = body.data.components ?? [];
+
+                    message.content = body.data.content ?? "";
+                    message.embeds = body.data.embeds ?? [];
+
                     message.edited_timestamp = new Date();
                     await message.save();
                     emitEvent({
