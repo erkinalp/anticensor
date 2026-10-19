@@ -19,12 +19,11 @@ const ASSETS_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "..", "as
 const PUBLIC_ASSETS_FOLDER = path.join(ASSETS_FOLDER, "public");
 
 import { Router, Response, Request } from "express";
-import { route } from "#harmony/api";
 import path from "node:path";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({ deprecated: true, spacebarOnly: true, permission: null }), (req: Request, res: Response) => {
+router.get("/", (req: Request, res: Response) => {
     res.set("Cache-Control", "public, max-age=21600");
     return res.sendFile(path.join(PUBLIC_ASSETS_FOLDER, "widget.html"));
 });

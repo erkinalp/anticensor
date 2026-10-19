@@ -60,7 +60,6 @@ export class Server {
             let app = this.app;
 
             if (path.startsWith("/-") && "realRoot" in this) {
-                console.log("route", path);
                 app = this.realRoot as Application;
 
                 path = path.replace("/-", "");

@@ -18,12 +18,11 @@
 const ASSETS_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "..", "..", "..", "assets");
 
 import { Router, Response, Request } from "express";
-import { route } from "#harmony/api";
 import path from "node:path";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({ deprecated: true, spacebarOnly: true, permission: null }), (req: Request, res: Response) => {
+router.get("/", (req: Request, res: Response) => {
     res.sendFile(path.join(ASSETS_FOLDER, "openapi.json"));
 });
 

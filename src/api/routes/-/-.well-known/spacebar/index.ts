@@ -17,12 +17,11 @@
 */
 
 import { Router, Response, Request } from "express";
-import { route } from "#harmony/api";
 import { Config } from "#harmony/util";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({ deprecated: true, spacebarOnly: true, permission: null }), (_req: Request, res: Response) => {
+router.get("/", (_req: Request, res: Response) => {
     res.json({
         api: (Config.get().api.endpointPublic + "/api/").replace("//api/", "/api/"),
     });

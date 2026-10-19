@@ -17,12 +17,11 @@
 */
 
 import { Router, Response, Request } from "express";
-import { route } from "#harmony/api";
 import { getDatabase } from "#harmony/util";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({ deprecated: true, spacebarOnly: true, permission: null }), (req: Request, res: Response) => {
+router.get("/", (req: Request, res: Response) => {
     if (!getDatabase()) return res.sendStatus(503);
 
     return res.sendStatus(200);
