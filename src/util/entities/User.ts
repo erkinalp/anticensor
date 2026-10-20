@@ -352,19 +352,14 @@ export class User extends BaseClass {
             });
         }
 
-        setImmediate(async () => {
-            if (bot) {
-                const { guild } = Config.get();
-                if (!guild.autoJoin.bots) {
-                    return;
-                }
-            }
-            if (Config.get().guild.autoJoin.enabled) {
-                for (const guild of Config.get().guild.autoJoin.guilds || []) {
+        const conf = Config.get();
+        if ((!bot || !conf.guild.autoJoin.bots) && conf.guild.autoJoin.enabled) {
+            Promise.all(
+                (conf.guild.autoJoin.guilds || []).map(async (guild) => {
                     await Member.addToGuild(user.id, guild).catch((e) => console.error("[Autojoin]", e));
-                }
-            }
-        });
+                }),
+            );
+        }
 
         return user;
     }
