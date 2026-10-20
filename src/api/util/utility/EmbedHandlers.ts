@@ -338,18 +338,6 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
             };
         }
 
-        case "reddit.com":
-        case "www.reddit.com": {
-            const res = await EmbedHandlers(urlLike, "default");
-            return {
-                ...res,
-                color: 16777215,
-                provider: {
-                    name: "reddit",
-                },
-            };
-        }
-
         case "youtu.be":
         case "youtube.com":
         case "music.youtube.com":
