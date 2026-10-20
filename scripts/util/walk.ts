@@ -18,9 +18,9 @@
 import fs from "fs";
 
 /** dir: string. types: string[] ( file types ) */
-export default function walk(dir, types = ["ts"]) {
-    var results = [];
-    var list = fs.readdirSync(dir);
+export default function walk(dir: string, types = ["ts"]) {
+    let results: string[] = [];
+    const list = fs.readdirSync(dir);
     list.forEach(function (file) {
         file = dir + "/" + file;
         var stat = fs.statSync(file);

@@ -137,7 +137,7 @@ router.delete(
                 emitEvent({
                     event: "CHANNEL_DELETE",
                     data: channel.toJSON(),
-                    channel_id,
+                    ...(channel.guild_id ? { guild_id: channel.guild_id } : { channel_id }),
                 } satisfies ChannelDeleteEvent),
             ]);
         }
@@ -167,7 +167,7 @@ router.patch(
         const channel = await Channel.findOneOrFail({
             where: { id: channel_id },
             relations: {
-                available_tags: true
+                available_tags: true,
             },
         });
         const guild_id = channel.guild_id;
@@ -212,7 +212,7 @@ router.patch(
                         id: channel.parent_id,
                     },
                     relations: {
-                        available_tags: true
+                        available_tags: true,
                     },
                 });
                 if (!parent.available_tags) throw new Error("shoot, internetal error");

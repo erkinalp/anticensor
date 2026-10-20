@@ -17,14 +17,14 @@
 */
 
 import { ClientStatus, Status } from "./Status.js";
-import { Activity } from "./Activity.js";
+import { PublicActivity } from "./Activity.js";
 import { PublicUser } from "#harmony/schemas";
 
 export interface Presence {
     user: PublicUser;
     guild_id?: string;
     status: Status;
-    activities: Activity[];
+    activities: PublicActivity[];
     client_status: ClientStatus;
     // TODO: game
 }
