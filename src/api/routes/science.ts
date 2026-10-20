@@ -30,7 +30,7 @@ router.post(
         permission: null,
     }),
     (req: Request, res: Response) => {
-        // TODO:
+        //This shall remain a stub
         res.sendStatus(204);
     },
 );

@@ -22,7 +22,7 @@ const __dirname = import.meta.dirname;
 import { Stopwatch } from "#harmony/util";
 const totalSw = Stopwatch.startNew();
 
-import getRouteDescriptions from "./util/getRouteDescriptions.js";
+import getRouteDescriptions from "./util/getRouteDescriptions.ts";
 import path from "path";
 import fs from "fs";
 import { NO_AUTHORIZATION_ROUTES } from "../dist/api/middlewares/Authentication.js";

@@ -20,7 +20,7 @@ import crypto from "crypto";
 import { User } from "./User.js";
 import { BaseClassWithoutId } from "./BaseClass.js";
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, Relation, RelationId } from "typeorm";
-import { Activity, ClientStatus, GatewaySession, GatewaySessionClientInfo, Status } from "../interfaces/index.js";
+import { ClientStatus, GatewaySession, GatewaySessionClientInfo, Status, Activity, PublicActivity } from "../interfaces/index.js";
 import { randomUpperString } from "#harmony/api";
 import { DateBuilder, IpDataClient, TimeSpan } from "../util/index.js";
 
@@ -43,7 +43,12 @@ export class Session extends BaseClassWithoutId {
     user: Relation<User>;
 
     @Column({ type: "simple-json", default: "[]" })
-    activities: Relation<Activity>[];
+    activities: Activity[];
+
+    get publicActivities(): PublicActivity[] {
+        const n = Date.now();
+        return this.activities.filter((_) => !_.expires || _.expires < n).map((_) => ({ ..._, expires: undefined, session_id: this.session_id }));
+    }
 
     @Column({ type: "simple-json" })
     client_info: {
@@ -129,8 +134,8 @@ export class Session extends BaseClassWithoutId {
                 version: this.client_info?.version ?? 0,
             } as GatewaySessionClientInfo,
             status: this.status,
-            activities: hasPrivateActivities ? [] : this.activities,
-            hidden_activities: hasPrivateActivities ? this.activities : [],
+            activities: hasPrivateActivities ? [] : this.publicActivities,
+            hidden_activities: hasPrivateActivities ? this.publicActivities : [],
             active: TimeSpan.fromDates(this.last_seen?.getTime() ?? 0, new Date().getTime()).totalMillis < inactiveTreshold,
         };
     }
