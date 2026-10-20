@@ -52,6 +52,7 @@ import {
     FieldErrors,
     Snowflake,
     RunningPolls,
+    Device,
 } from "#harmony/util";
 import { HTTPError } from "#lambert-server";
 import { In, Or, Equal, IsNull } from "typeorm";
@@ -718,6 +719,16 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
         const condition = { channel_id: channel.id, read_state_type: ReadStateType.CHANNEL };
         await repository.update({ ...condition, mention_count: IsNull() }, { mention_count: 0 });
         await repository.increment(condition, "mention_count", 1);
+        if (channel.type === ChannelType.DM || channel.type === ChannelType.GROUP_DM) {
+            const nm = Device.tranformMessage(message);
+            Device.push(
+                {
+                    type: "MESSAGE_CREATE",
+                    ...nm,
+                },
+                channel.recipients!.map((_) => _.user_id).filter((_) => _ !== message.author_id),
+            );
+        }
     } else {
         const users = new Set<string>([
             ...(message.mention_roles.length
