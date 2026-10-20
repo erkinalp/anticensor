@@ -16,8 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { ConnectedAccount, Connection, ConnectionLoader, DiscordApiErrors } from "#harmony/util";
-import wretch from "wretch";
+import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { DiscordSettings } from "./DiscordSettings.js";
 import { ConnectedAccountCommonOAuthTokenResponse, ConnectionCallbackSchema } from "#harmony/schemas";
 
@@ -66,40 +65,37 @@ export default class DiscordConnection extends Connection {
         this.validateState(state);
         const url = this.getTokenUrl();
 
-        return wretch(url.toString())
-            .headers({
-                Accept: "application/json",
-                "Content-Type": "application/x-www-form-urlencoded",
-            })
-            .body(
-                new URLSearchParams({
-                    client_id: this.settings.clientId as string,
-                    client_secret: this.settings.clientSecret as string,
-                    grant_type: "authorization_code",
-                    code: code,
-                    redirect_uri: this.getRedirectUri(),
-                }),
+        return (await (
+            await fetch(
+                url.toString() +
+                    "?" +
+                    new URLSearchParams({
+                        client_id: this.settings.clientId as string,
+                        client_secret: this.settings.clientSecret as string,
+                        grant_type: "authorization_code",
+                        code: code,
+                        redirect_uri: this.getRedirectUri(),
+                    }),
+                {
+                    method: "POST",
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/x-www-form-urlencoded",
+                    },
+                },
             )
-            .post()
-            .json<ConnectedAccountCommonOAuthTokenResponse>()
-            .catch((e) => {
-                console.error(e);
-                throw DiscordApiErrors.GENERAL_ERROR;
-            });
+        ).json()) as ConnectedAccountCommonOAuthTokenResponse;
     }
 
     async getUser(token: string): Promise<UserResponse> {
         const url = new URL(this.userInfoUrl);
-        return wretch(url.toString())
-            .headers({
-                Authorization: `Bearer ${token}`,
+        return (await (
+            await fetch(url.toString(), {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
             })
-            .get()
-            .json<UserResponse>()
-            .catch((e) => {
-                console.error(e);
-                throw DiscordApiErrors.GENERAL_ERROR;
-            });
+        ).json()) as UserResponse;
     }
     async handleCallback(params: ConnectionCallbackSchema) {
         return this.handleCallbackGet(params as unknown as Record<string, string>);

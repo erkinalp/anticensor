@@ -26,7 +26,7 @@ import {
     Channel,
     User,
     Sticker,
-    Activity,
+    PublicActivity,
     Status,
     Presence,
     UserSettings,
@@ -614,8 +614,8 @@ export interface GatewaySessionClientInfo {
 
 export interface GatewaySession {
     session_id: string;
-    activities: Activity[];
-    hidden_activities: Activity[];
+    activities: PublicActivity[];
+    hidden_activities: PublicActivity[];
     client_info: GatewaySessionClientInfo;
     status: Status;
     active?: boolean; // How is this even defined?
