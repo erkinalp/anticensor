@@ -17,7 +17,7 @@ let currentPath = "";
 	If someone could fix that I'd really appreciate it, but for now just, don't do that :p
 */
 
-function colorizeMethod(method) {
+function colorizeMethod(method: string) {
     switch (method.toLowerCase()) {
         case "get":
             return greenBright(method.toUpperCase());
@@ -34,7 +34,7 @@ function colorizeMethod(method) {
     }
 }
 
-function formatPath(path) {
+function formatPath(path: string) {
     return path.replace(/:(\w+)/g, underline(":$1")).replace(/#(\w+)/g, underline("#$1"));
 }
 
@@ -45,7 +45,7 @@ function formatPath(path) {
  * @param {string} apiPath
  * @param args
  */
-function proxy(file, apiMethod, apiPathPrefix, apiPath, ...args) {
+function proxy(file: string, apiMethod: string, apiPathPrefix: string, apiPath: string, ...args: any[]) {
     const opts = args.find((x) => x?.prototype?.OPTS_MARKER == true);
     if (!opts) {
         console.error(
@@ -59,7 +59,7 @@ function proxy(file, apiMethod, apiPathPrefix, apiPath, ...args) {
     opts.file = file.replace("/dist/", "/src/").replace(".js", ".ts");
     routes.set(apiPathPrefix + apiPath + "|" + apiMethod, opts());
 }
-
+//@ts-ignore
 express.Router = () => {
     return Object.fromEntries(methods.map((method) => [method, proxy.bind(null, currentFile, method, currentPath)]));
 };
