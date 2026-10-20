@@ -1,6 +1,6 @@
 /*
-	Spacebar: A FOSS re-implementation and extension of the Discord.com backend.
-	Copyright (C) 2023 Spacebar and Spacebar Contributors
+	Harmony: A FOSS re-implementation and extension of the Discord.com backend.
+	Copyright (C) 2026 Harmony and Harmony Contributors
 	
 	This program is free software: you can redistribute it and/or modify
 	it under the terms of the GNU Affero General Public License as published
@@ -16,8 +16,15 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-export class EpicGamesSettings {
-    enabled: boolean = false;
-    clientId: string | null = null;
-    clientSecret: string | null = null;
-}
+import { Router, Response, Request } from "express";
+import { route } from "#harmony/api";
+import { RegisterDeviceSchema } from "#harmony/schemas";
+
+const router = Router({ mergeParams: true });
+
+router.post("/", route({ permission: null, requestBody: "RegisterDeviceSchema" }), async (req: Request, res: Response) => {
+    const body = req.body as RegisterDeviceSchema;
+    res.sendStatus(204);
+});
+
+export default router;

@@ -24,6 +24,7 @@ export enum StickerType {
 }
 
 export enum StickerFormatType {
+    WEBP = 100,
     PNG = 1,
     APNG = 2,
     LOTTIE = 3,

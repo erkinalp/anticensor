@@ -159,7 +159,7 @@ export async function onRequestGuildMembers(this: WebSocket, { d }: Payload) {
                 .map((session) => ({
                     user: session.user.toPublicUser(),
                     status: session.getPublicStatus(),
-                    activities: session.activities,
+                    activities: session.publicActivities,
                     client_status: session.client_status,
                 }));
         }
