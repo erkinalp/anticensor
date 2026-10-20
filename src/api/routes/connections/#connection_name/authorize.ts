@@ -41,7 +41,7 @@ router.get("/", route({ permission: null }), async (req: Request, res: Response)
         });
 
     res.json({
-        url: await connection.getAuthorizationUrl(req.user_id),
+        url: await connection.getAuthorizationUrl(req.user_id, req.query as Record<string, string>),
     });
 });
 
