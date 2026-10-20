@@ -1,5 +1,5 @@
 import { route } from "#harmony/api";
-import { Config, DiscordApiErrors, getPermission, Webhook, WebhooksUpdateEvent, emitEvent, Channel, handleFile, ValidateName } from "#harmony/util";
+import { Config, DiscordApiErrors, getPermission, Webhook, WebhooksUpdateEvent, emitEvent, Channel, handleFile, ValidateName, User } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { HTTPError } from "#lambert-server";
 import { WebhookUpdateSchema } from "#harmony/schemas";
@@ -140,6 +140,7 @@ router.patch(
                     guild_id: webhook.guild_id!, //TODO: is this even the right fix?
                 },
             } satisfies WebhooksUpdateEvent),
+            body.avatar && User.update({ id: webhook.id }, { avatar: body.avatar }),
         ]);
 
         res.json(webhook);

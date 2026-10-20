@@ -16,19 +16,16 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Config, ConnectionConfig, ConnectionLoader, Email, JSONReplacer, WebAuthn, initDatabase, initEvent, registerRoutes, getDatabase, getRevInfoOrFail } from "#harmony/util";
+import { Config, ConnectionConfig, ConnectionLoader, Email, JSONReplacer, WebAuthn, initDatabase, initEvent, registerRoutes } from "#harmony/util";
 import { Authentication, CORS, BodyParser, ErrorHandler, initRateLimits, initTranslation } from "./middlewares/index.js";
-import { Request, Response, Router } from "express";
+import { Application, Request, Response, Router } from "express";
 import { Server, ServerOptions } from "#lambert-server";
 import morgan from "morgan";
 import path from "path";
 import pkg from "picocolors";
 const { red } = pkg;
 import { initInstance } from "./util/handlers/Instance.js";
-import { route, startPollReap } from "./util/index.js";
-
-const ASSETS_FOLDER = path.join(import.meta.dirname, "..", "..", "assets");
-const PUBLIC_ASSETS_FOLDER = path.join(ASSETS_FOLDER, "public");
+import { startPollReap } from "./util/index.js";
 
 export type SpacebarServerOptions = ServerOptions;
 
@@ -43,6 +40,7 @@ declare global {
 
 export class SpacebarServer extends Server {
     declare public options: SpacebarServerOptions;
+    realRoot!: Application;
 
     constructor(opts?: Partial<SpacebarServerOptions>) {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -86,6 +84,7 @@ export class SpacebarServer extends Server {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         this.app = api;
+        this.realRoot = app;
 
         api.use(Authentication);
         await initRateLimits(api);
@@ -96,8 +95,7 @@ export class SpacebarServer extends Server {
         // 404 is not an error in express, so this should not be an error middleware
         // this is a fine place to put the 404 handler because its after we register the routes
         // and since its not an error middleware, our error handler below still works.
-        // Emma [it/its] @ Rory& - the _ is required now, as pillarjs throw an error if you don't pass a param name now
-        api.use("*_", (req: Request, res: Response) => {
+        api.use((req: Request, res: Response) => {
             res.status(404).json({
                 message: "Endpoint not found",
                 code: 404,
@@ -116,72 +114,6 @@ export class SpacebarServer extends Server {
         app.use("/api/v9", api);
         app.use("/api/v10", api); // https://discord.com/developers/docs/change-log#api-v10
         app.use("/api", api); // allow unversioned requests
-
-        app.get("/", (req, res) => {
-            res.set("Cache-Control", "public, max-age=21600");
-            return res.sendFile(path.join(PUBLIC_ASSETS_FOLDER, "index.html"));
-        });
-
-        app.get("/verify-email", (req, res) => {
-            res.set("Cache-Control", "public, max-age=21600");
-            return res.sendFile(path.join(PUBLIC_ASSETS_FOLDER, "verify.html"));
-        });
-
-        app.get("/widget", (req, res) => {
-            res.set("Cache-Control", "public, max-age=21600");
-            return res.sendFile(path.join(PUBLIC_ASSETS_FOLDER, "widget.html"));
-        });
-
-        app.get("/_spacebar/api/schemas.json", (req, res) => {
-            res.sendFile(path.join(ASSETS_FOLDER, "schemas.json"));
-        });
-
-        app.get("/_spacebar/api/openapi.json", (req, res) => {
-            res.sendFile(path.join(ASSETS_FOLDER, "openapi.json"));
-        });
-
-        app.get("/_spacebar/api/version", (req, res) => {
-            res.json({
-                implementation: "spacebar-server-ts",
-                version: getRevInfoOrFail(),
-            });
-        });
-
-        // current well-known location
-        app.get("/.well-known/spacebar", (req, res) => {
-            res.json({
-                api: (Config.get().api.endpointPublic + "/api/").replace("//api/", "/api/"),
-            });
-        });
-
-        // new well-known location
-        app.get("/.well-known/spacebar/client", (req, res) => {
-            res.json({
-                api: {
-                    baseUrl: Config.get().api.endpointPublic?.split("/api/")[0],
-                    apiVersions: {
-                        default: Config.get().api.defaultVersion,
-                        active: Config.get().api.activeVersions,
-                    },
-                },
-                cdn: {
-                    baseUrl: Config.get().cdn.endpointPublic,
-                },
-                gateway: {
-                    baseUrl: Config.get().gateway.endpointPublic,
-                    encoding: ["etf", "json"],
-                    compression: ["zstd-stream", "zlib-stream", null],
-                },
-            });
-        });
-
-        function isReady(req: Request, res: Response) {
-            if (!getDatabase()) return res.sendStatus(503);
-            return res.sendStatus(200);
-        }
-
-        app.get("/readyz", route({ description: "Get the ready state of the server", permission: null }), isReady);
-        app.get("/healthz", route({ description: "Get the ready state of the server", permission: null }), isReady);
 
         this.app.use(ErrorHandler);
 

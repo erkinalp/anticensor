@@ -31,7 +31,7 @@ router.post(
         noAuth: true,
     }),
     (req: Request, res: Response) => {
-        // TODO:
+        //This shall remain a stub
         res.sendStatus(204);
     },
 );
