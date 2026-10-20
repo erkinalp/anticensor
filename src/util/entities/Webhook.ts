@@ -24,7 +24,7 @@ import { Guild } from "./Guild.js";
 import { User } from "./User.js";
 import { WebhookType } from "#harmony/schemas";
 import { Config } from "#harmony/util";
-
+//TODO many of these properties might be better suited on the user that's created along side the webhook, we should create the user on webhook creation.
 @Entity({
     name: "webhooks",
 })

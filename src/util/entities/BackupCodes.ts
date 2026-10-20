@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
+import { Column, Entity, JoinColumn, ManyToOne, RelationId } from "typeorm";
 import { BaseClass } from "./BaseClass.js";
 import { User } from "./User.js";
 import crypto from "crypto";
@@ -26,6 +26,10 @@ import { Config } from "../util/index.js";
     name: "backup_codes",
 })
 export class BackupCode extends BaseClass {
+    @Column({ nullable: false })
+    @RelationId((backup: BackupCode) => backup.user)
+    user_id: string;
+
     @JoinColumn({ name: "user_id" })
     @ManyToOne(() => User, { onDelete: "CASCADE" })
     user: User;
@@ -38,6 +42,13 @@ export class BackupCode extends BaseClass {
 
     @Column()
     expired: boolean;
+    toJSON() {
+        return {
+            user_id: this.user_id,
+            code: this.code,
+            consumed: this.consumed,
+        };
+    }
 }
 
 export function generateMfaBackupCodes(user_id: string) {
