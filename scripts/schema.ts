@@ -28,7 +28,7 @@ import fs from "fs";
 import fsp from "fs/promises";
 import path from "path";
 import TJS from "typescript-json-schema";
-import walk from "./util/walk.js";
+import walk from "./util/walk.ts";
 const totalSw = Stopwatch.startNew();
 
 const conWarn = console.warn;

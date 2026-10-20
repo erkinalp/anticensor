@@ -39,6 +39,7 @@ router.post(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { login, password, captcha_key, undelete } = req.body as LoginSchema;

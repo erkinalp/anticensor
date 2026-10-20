@@ -43,6 +43,7 @@ router.post(
         },
         spacebarOnly: false, // not part of public openapi
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         if (!WebAuthn.fido2) {

@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { getDatabase, getPermission, listenEvent, Member, Role, Session, User, Presence, Channel, Permissions, arrayPartition } from "#harmony/util";
+import { getDatabase, getPermission, listenEvent, Member, Role, Session, User, Presence, Channel, Permissions, arrayPartition, hash } from "#harmony/util";
 import { WebSocket, Payload, handlePresenceUpdate, OPCODES, Send, getMostRelevantSession } from "#harmony/gateway";
 import { ajv, LazyRequestSchema } from "#harmony/schemas";
 import { In } from "typeorm";
@@ -45,8 +45,8 @@ async function getMembers(guild_id: string, range: [number, number]) {
                 .orderBy("_status", "DESC")
                 .addOrderBy("role.position", "DESC")
                 .addOrderBy("user.username", "ASC")
-                .offset(Number(range[0]) || 0)
-                .limit(Number(range[1]) || 100)
+                .skip(range[0])
+                .take(range[1] - range[0] + 1)
                 .getMany()) ?? [];
     } catch (e) {
         console.error(`LazyRequest`, e);
@@ -204,7 +204,7 @@ export async function onLazyRequest(this: WebSocket, { d }: Payload) {
                     t: "PRESENCE_UPDATE",
                     d: {
                         user: user,
-                        activities: session?.activities || [],
+                        activities: session?.publicActivities || [],
                         client_status: session?.client_status,
                         status: session?.getPublicStatus() || "offline",
                     } as Presence,
@@ -243,8 +243,7 @@ export async function onLazyRequest(this: WebSocket, { d }: Payload) {
         });
 
         if (perms.length > 0) {
-            const buffer = await crypto.subtle.digest("SHA-256", encoder.encode(perms.sort().join(",").toString()));
-            list_id = [...new Uint8Array(buffer)].map((x) => x.toString(16).padStart(2, "0")).join("");
+            list_id = hash(perms.sort().join(",")).toString();
         }
     }
 

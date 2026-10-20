@@ -287,6 +287,8 @@ export class Channel extends BaseClass {
         // TODO: figure out why the generic is required here
         const ret = Channel.create<Channel>(channel);
 
+        ret.position = await Guild.insertChannelInOrder(guild.id, ret.id, position, guild);
+
         await Promise.all([
             ret.save(),
             !opts?.skipEventEmit
@@ -296,7 +298,6 @@ export class Channel extends BaseClass {
                       guild_id: channel.guild_id,
                   } satisfies ChannelCreateEvent)
                 : Promise.resolve(),
-            Guild.insertChannelInOrder(guild.id, ret.id, position, guild),
         ]);
 
         return ret;
