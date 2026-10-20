@@ -21,44 +21,6 @@ import { checkTokenInt, Rights, Session, tokenIntents, User, UserTokenData } fro
 import { NextFunction, Request, Response } from "express";
 import { HTTPError } from "#lambert-server";
 
-export const NO_AUTHORIZATION_ROUTES = [
-    // Authentication routes
-    "POST /auth/login",
-    "POST /auth/register",
-    "GET /auth/location-metadata",
-    "POST /auth/mfa/",
-    "POST /auth/verify",
-    "POST /auth/forgot",
-    "POST /auth/reset",
-    "POST /auth/fingerprint",
-    "GET /invites/",
-    // Routes with a seperate auth system
-    /^(POST|HEAD|GET|PATCH|DELETE) \/webhooks\/\d+\/\w+\/?/, // no token requires auth
-    /^POST \/interactions\/\d+\/[A-Za-z0-9_-]+\/callback/,
-    // Public information endpoints
-    "GET /ping",
-    "GET /gateway",
-    "GET /experiments",
-    "GET /updates",
-    "GET /download",
-    "GET /scheduled-maintenances/upcoming.json",
-    // Public kubernetes integration
-    "GET /-/readyz",
-    "GET /-/healthz",
-    // Client analytics
-    "POST /science",
-    "POST /track",
-    // Public policy pages
-    "GET /policies/instance/",
-    // Oauth callback
-    "/oauth2/callback",
-    // Asset delivery
-    /^(GET|HEAD) \/guilds\/\d+\/widget\.(json|png)/,
-    /^(GET|HEAD) \/guilds\/\d+\/shield\.svg/,
-    // Connections
-    /^(POST|HEAD|GET) \/connections\/\w+\/callback/,
-];
-
 export const API_PREFIX = /^\/api(\/v\d+)?/;
 export const API_PREFIX_TRAILING_SLASH = /^\/api(\/v\d+)?\//;
 
@@ -70,6 +32,7 @@ declare global {
             user_bot: boolean;
             tokenData: UserTokenData;
             token: { id: string; iat: number; ver?: number; did?: string };
+            authorized: boolean;
             user: User;
             session?: Session;
             rights: Rights;
@@ -91,33 +54,10 @@ export async function Authentication(req: Request, res: Response, next: NextFunc
     // for some reason we need to require here, else the openapi generator fails with "route is not a function"
     else res.setHeader("Set-Cookie", `__sb_sessid=${(req.fingerprint = randomString(32))}; Secure; HttpOnly; SameSite=None; Path=/`);
 
-    if (
-        NO_AUTHORIZATION_ROUTES.some((x) => {
-            if (typeof x !== "string") {
-                return x.test(req.method + " " + url);
-            }
-
-            const fullRoute = req.method + " " + url;
-
-            if (req.method === "HEAD") {
-                const urlPart = x.split(" ").slice(1).join(" ");
-                if (urlPart.endsWith("/")) {
-                    return url.startsWith(urlPart);
-                } else {
-                    return url === urlPart;
-                }
-            }
-
-            if (x.endsWith("/")) {
-                return fullRoute.startsWith(x);
-            } else {
-                return fullRoute === x;
-            }
-        })
-    )
+    if (!req.headers.authorization) {
+        req.authorized = false;
         return next();
-
-    if (!req.headers.authorization) return next(new HTTPError("Missing Authorization Header", 401));
+    }
 
     try {
         const { decoded, user, session, internal } = (req.tokenData = await checkTokenInt(req.headers.authorization, {
@@ -130,6 +70,7 @@ export async function Authentication(req: Request, res: Response, next: NextFunc
         req.token = decoded;
         req.user_id = decoded.id;
         req.internal = internal;
+        req.authorized = true;
         if (url.startsWith("/internal")) {
             if (!user && internal) {
                 return next();

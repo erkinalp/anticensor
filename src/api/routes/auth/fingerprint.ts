@@ -26,6 +26,7 @@ router.post(
         responses: { 200: { body: "CreateFingerprintResponse" } },
         spacebarOnly: false, // not part of public openapi
         permission: null,
+        noAuth: true,
     }),
     (req: Request, res: Response) => {
         const snowflake = Snowflake.generate();

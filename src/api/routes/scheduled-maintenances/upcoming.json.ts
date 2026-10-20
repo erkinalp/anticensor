@@ -25,6 +25,7 @@ router.get(
     route({
         spacebarOnly: false, // not part of public openapi
         permission: null,
+        noAuth: true,
     }),
     (req: Request, res: Response) => {
         res.json({

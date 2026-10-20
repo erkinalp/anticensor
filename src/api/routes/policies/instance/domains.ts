@@ -31,6 +31,7 @@ router.get(
         },
         spacebarOnly: true,
         permission: null,
+        noAuth: true,
     }),
     (req: Request, res: Response) => {
         const { cdn, gateway, api } = Config.get();

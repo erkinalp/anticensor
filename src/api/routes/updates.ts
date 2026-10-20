@@ -17,7 +17,7 @@
 */
 
 import { route } from "#harmony/api";
-import { FieldErrors, ClientRelease } from "#harmony/util";
+import { FieldErrors } from "#harmony/util";
 import { Request, Response, Router } from "express";
 
 const router = Router({ mergeParams: true });
@@ -37,32 +37,11 @@ router.get(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
-        const platform = req.query.platform;
-
-        if (!platform)
-            throw FieldErrors({
-                platform: {
-                    code: "BASE_TYPE_REQUIRED",
-                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
-                },
-            });
-
-        const release = await ClientRelease.findOneOrFail({
-            where: {
-                enabled: true,
-                platform: platform as string,
-            },
-            order: { pub_date: "DESC" },
-        });
-
-        res.json({
-            name: release.name,
-            pub_date: release.pub_date,
-            url: release.url,
-            notes: release.notes,
-        });
+        //I am a tea pot
+        res.sendStatus(418);
     },
 );
 

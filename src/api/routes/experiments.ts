@@ -21,9 +21,8 @@ import { route } from "#harmony/api";
 
 const router = Router({ mergeParams: true });
 
-//TODO stub
-router.get("/", route({ permission: null }), (req: Request, res: Response) => {
-    // TODO:
+//This is just a stub route, never to be implemented. We have no need for such a route other than to prevent errors
+router.get("/", route({ permission: null, noAuth: true }), (req: Request, res: Response) => {
     res.send({ fingerprint: "", assignments: [], guild_experiments: [] });
 });
 

@@ -1,6 +1,6 @@
 /*
-	Spacebar: A FOSS re-implementation and extension of the Discord.com backend.
-	Copyright (C) 2023 Spacebar and Spacebar Contributors
+	Harmony: A FOSS re-implementation and extension of the Discord.com backend.
+	Copyright (C) 2026 Harmony and Harmony Contributors
 
 	This program is free software: you can redistribute it and/or modify
 	it under the terms of the GNU Affero General Public License as published
@@ -16,28 +16,17 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Column, Entity } from "typeorm";
-import { BaseClass } from "./BaseClass.js";
+import { Router, Response, Request } from "express";
+import { route } from "#harmony/api";
+import { Device } from "#harmony/util";
 
-@Entity({
-    name: "client_release",
-})
-export class ClientRelease extends BaseClass {
-    @Column()
-    name: string;
+const router = Router({ mergeParams: true });
 
-    @Column()
-    pub_date: Date;
+router.get("/", route({ permission: null }), async (req: Request, res: Response) => {
+    const { token } = await Device.makeDevice(req.user);
+    res.json({
+        token,
+    });
+});
 
-    @Column()
-    url: string;
-
-    @Column()
-    platform: string;
-
-    @Column()
-    enabled: boolean;
-
-    @Column({ nullable: true })
-    notes?: string;
-}
+export default router;
