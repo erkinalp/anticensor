@@ -63,3 +63,4 @@ export * from "./replaceString.js";
 export { CurrentTokenFormatVersion } from "./unsafeMakeToken.js";
 export * from "./tokenIntents.js";
 export * from "./murmur.js";
+export * from "./vapidUtils.js";

@@ -107,6 +107,8 @@ router.post(
 
 function getStickerFormat(mime_type: string) {
     switch (mime_type) {
+        case "image/webp":
+            return StickerFormatType.WEBP;
         case "image/apng":
             return StickerFormatType.APNG;
         case "application/json":
