@@ -156,11 +156,15 @@ const genericImageHandler = async (url: URL): Promise<Embed | null> => {
         thumbnail: image,
     };
 };
-
+const broken = new Set(["reddit.com", "x.com", "twitter.com"]);
+let blackList: Set<string>;
 export async function EmbedHandlers(urlLike: string, key?: string): Promise<null | Embed | Embed[]> {
     // the url does not have a special handler
     if (!key) key = URL.canParse(urlLike) ? new URL(urlLike).hostname : urlLike;
     if (URL.canParse(urlLike) && new URL(urlLike).hostname === new URL(Config.get().cdn.endpointPublic!).hostname) key = "self";
+    if (broken.has(key)) return null;
+    if (!blackList) blackList = new Set(Config.get().embeds.blackList);
+    if (blackList.has(key)) return null;
     switch (key) {
         default: {
             const url = new URL(urlLike);
@@ -218,23 +222,6 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
         case "c.tenor.com":
         case "media.tenor.com":
             return genericImageHandler(new URL(urlLike));
-
-        case "facebook.com":
-        case "www.facebook.com": {
-            const url = new URL(urlLike);
-            const response = await doFetch(url);
-            if (!response) return null;
-            const metas = getMetaDescriptions(await response.text());
-
-            return {
-                url: url.href,
-                type: EmbedType.link,
-                title: metas.title,
-                description: metas.description,
-                thumbnail: makeEmbedImage(metas.image, 640, 640),
-                color: 16777215,
-            };
-        }
 
         case "open.spotify.com": {
             const url = new URL(urlLike);
@@ -331,18 +318,6 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
                 },
                 fields,
                 // TODO: Video
-            };
-        }
-
-        case "reddit.com":
-        case "www.reddit.com": {
-            const res = await EmbedHandlers(urlLike, "default");
-            return {
-                ...res,
-                color: 16777215,
-                provider: {
-                    name: "reddit",
-                },
             };
         }
 

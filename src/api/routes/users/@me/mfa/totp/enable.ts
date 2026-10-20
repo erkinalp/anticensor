@@ -72,8 +72,7 @@ router.post(
         res.send({
             token: await generateToken(req.user_id, 0),
             backup_codes: backup_codes.map((x) => ({
-                ...x,
-                expired: undefined,
+                ...x.toJSON(),
             })),
         });
     },

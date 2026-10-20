@@ -68,7 +68,7 @@ router.post(
         }
 
         return res.json({
-            backup_codes: codes.map((x) => ({ ...x, expired: undefined })),
+            backup_codes: codes.map((x) => x.toJSON()),
         });
     },
 );
