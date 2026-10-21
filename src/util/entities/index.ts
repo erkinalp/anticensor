@@ -66,3 +66,4 @@ export * from "./Tag.js";
 export * from "./RunningPolls.js";
 export * from "./SoundboardSound.js";
 export * from "./Device.js";
+export * from "./OAuth2Grant.js";

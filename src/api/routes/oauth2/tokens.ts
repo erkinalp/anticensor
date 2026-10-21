@@ -18,11 +18,11 @@
 
 import { Router, Request, Response } from "express";
 import { route } from "#harmony/api";
+import { OAuth2Grant } from "#harmony/util";
 const router = Router({ mergeParams: true });
 
-router.get("/", route({ permission: null }), (req: Request, res: Response) => {
-    //TODO
-    res.json([]);
+router.get("/", route({ permission: null }), async (req: Request, res: Response) => {
+    res.json((await OAuth2Grant.find({ where: { user_id: req.user_id }, relations: { application: true } })).map((_) => _.toPublic()));
 });
 
 export default router;
