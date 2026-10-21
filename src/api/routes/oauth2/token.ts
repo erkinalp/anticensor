@@ -16,11 +16,12 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Application, makeOAuthTokens, refreshTokens } from "#harmony/util";
+import { Application, makeOAuthTokens, OAuth2Grant, refreshTokens } from "#harmony/util";
 import { route } from "#harmony/api";
 import { HTTPError } from "#lambert-server";
 import { Request, Response, Router } from "express";
 import { codes } from "./authorize.js";
+import { OAuthSchema } from "#schemas/uncategorised";
 
 const router = Router({ mergeParams: true });
 
@@ -51,6 +52,20 @@ router.post(
             if (!refresh_token) throw new HTTPError("missing required params");
             res.json(await refreshTokens(refresh_token));
         }
+    },
+);
+router.post(
+    "/revoke",
+    route({
+        permission: null,
+        noAuth: true,
+        requestBody: "OAuthSchema",
+    }),
+    async (req: Request, res: Response) => {
+        const body = req.body as OAuthSchema;
+        const o = await OAuth2Grant.findOneOrFail({ where: [{ access_token: body.token }, { refresh_token: body.token }] });
+        await OAuth2Grant.delete({ app_id: o.app_id });
+        res.json({});
     },
 );
 

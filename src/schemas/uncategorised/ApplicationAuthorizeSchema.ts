@@ -21,3 +21,6 @@ export interface ApplicationAuthorizeSchema {
     guild_id?: string;
     permissions?: string;
 }
+export interface OAuthSchema {
+    token: string;
+}
