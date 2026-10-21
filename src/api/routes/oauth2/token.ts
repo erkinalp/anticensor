@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Application, makeOAuthTokens, OAuth2Grant, refreshTokens } from "#harmony/util";
+import { Application, emitEvent, makeOAuthTokens, OAuth2Grant, refreshTokens } from "#harmony/util";
 import { route } from "#harmony/api";
 import { HTTPError } from "#lambert-server";
 import { Request, Response, Router } from "express";
@@ -54,6 +54,32 @@ router.post(
         }
     },
 );
+export async function deleteAllOAuth(user_id: string, app_id: string) {
+    const f = await OAuth2Grant.findBy({ app_id, user_id });
+    await Promise.all([
+        OAuth2Grant.delete({ app_id, user_id }),
+        ...f
+            .map((grant) => [
+                emitEvent({
+                    event: "OAUTH2_TOKEN_REVOKE",
+                    data: {
+                        access_token: grant.access_token,
+                        application_id: app_id,
+                    },
+                    user_id,
+                }),
+                emitEvent({
+                    event: "OAUTH2_TOKEN_DELETE",
+                    data: {
+                        id: grant.id,
+                        application_id: app_id,
+                    },
+                    user_id,
+                }),
+            ])
+            .flat(),
+    ]);
+}
 router.post(
     "/revoke",
     route({
@@ -64,17 +90,7 @@ router.post(
     async (req: Request, res: Response) => {
         const body = req.body as OAuthSchema;
         const o = await OAuth2Grant.findOneOrFail({ where: [{ access_token: body.token }, { refresh_token: body.token }] });
-        await OAuth2Grant.delete({ app_id: o.app_id, user_id: o.user_id });
-        res.json({});
-    },
-);
-router.delete(
-    "/:app_id",
-    route({
-        permission: null,
-    }),
-    async (req: Request, res: Response) => {
-        await OAuth2Grant.delete({ app_id: req.params.app_id as string, user_id: req.user_id });
+        await deleteAllOAuth(o.user_id, o.app_id);
         res.json({});
     },
 );

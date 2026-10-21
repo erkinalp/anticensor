@@ -1,6 +1,6 @@
 /*
-	Spacebar: A FOSS re-implementation and extension of the Discord.com backend.
-	Copyright (C) 2023 Spacebar and Spacebar Contributors
+	Harmony: A FOSS re-implementation and extension of the Discord.com backend.
+	Copyright (C) 2026 Harmony and Harmony Contributors
 	
 	This program is free software: you can redistribute it and/or modify
 	it under the terms of the GNU Affero General Public License as published
@@ -24,5 +24,18 @@ const router = Router({ mergeParams: true });
 router.get("/", route({ permission: null }), async (req: Request, res: Response) => {
     res.json((await OAuth2Grant.find({ where: { user_id: req.user_id }, relations: { application: true } })).map((_) => _.toPublic()));
 });
+
+router.delete(
+    "/:token_id",
+    route({
+        permission: null,
+    }),
+    async (req: Request, res: Response) => {
+        const o = await OAuth2Grant.findOneOrFail({ where: { id: req.params.app_id as string, user_id: req.user_id } });
+        const deleteAllOAuth = (await import("./token.js")).deleteAllOAuth;
+        await deleteAllOAuth(req.user_id, o.app_id);
+        res.sendStatus(204);
+    },
+);
 
 export default router;
