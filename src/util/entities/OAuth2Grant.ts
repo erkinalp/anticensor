@@ -20,6 +20,7 @@ import { Column, Entity, JoinColumn, ManyToOne, Relation, RelationId } from "typ
 import { BaseClass } from "./BaseClass.js";
 import { Application } from "./Application.js";
 import { User } from "./User.js";
+import { oauthScopes } from "#schemas/uncategorised";
 
 @Entity({
     name: "oauthgrant",
@@ -46,7 +47,7 @@ export class OAuth2Grant extends BaseClass {
     user?: Relation<User>;
 
     @Column("text", { array: true, nullable: false })
-    scopes: string[] = [];
+    scopes: oauthScopes[] = [];
 
     @Column({ nullable: false })
     expires: Date;
@@ -84,5 +85,11 @@ export class OAuth2Grant extends BaseClass {
         crypto.getRandomValues(buf);
         this.refresh_token = buf.toString("base64");
         this.expires = new Date(Date.now() + this.expireTime * 1000);
+    }
+    isValid() {
+        return +this.expires > Date.now();
+    }
+    hasGrants(scopes: oauthScopes[]) {
+        return !scopes.some((_) => !this.scopes.includes(_));
     }
 }

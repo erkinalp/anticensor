@@ -19,7 +19,7 @@
 import { DiscordApiErrors, EVENT, FieldErrors, PermissionResolvable, Permissions, RightResolvable, Rights, SpacebarApiErrors, User, getPermission, getRights } from "#harmony/util";
 import { AsyncValidateFunction, ValidateFunction } from "ajv";
 import { NextFunction, Request, Response } from "express";
-import { ajv } from "#harmony/schemas";
+import { ajv, oauthScopes } from "#harmony/schemas";
 import { BigNumber } from "bignumber.js";
 import { HTTPError } from "#lambert-server";
 
@@ -74,6 +74,10 @@ export interface RouteOptions {
         password_fallback?: boolean;
     };
     noAuth?: boolean;
+    oauth?: {
+        scopes: oauthScopes[];
+        required: boolean;
+    };
     // test?: {
     // 	response?: RouteResponse;
     // 	body?: unknown;
@@ -142,7 +146,11 @@ export function route(opts: RouteOptions) {
     }
 
     return async (req: Request, res: Response, next: NextFunction) => {
-        if (!req.authorized && !opts.noAuth) next(new HTTPError("Missing Authorization Header", 401));
+        if (!req.authorized && !opts.noAuth && !(opts.oauth && req.oauth)) next(new HTTPError("Missing Authorization Header", 401));
+        oauth: if (opts.oauth) {
+            if (req.authorized && !opts.oauth.required) break oauth;
+            if (!req.oauth || !req.oauth.hasGrants(opts.oauth.scopes)) next(new HTTPError("Bad Authorization", 401));
+        }
         if (opts.permission) {
             const { guild_id, channel_id } = req.params as { [key: string]: string };
             req.permission = await getPermission(req.user_id, guild_id, channel_id);

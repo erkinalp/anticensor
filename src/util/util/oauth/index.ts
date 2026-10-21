@@ -1,6 +1,5 @@
 import { Application, OAuth2Grant } from "#harmony/util";
-import { HTTPError } from "#lambert-server";
-import { ConnectedAccountCommonOAuthTokenResponse } from "#schemas/uncategorised";
+import { ConnectedAccountCommonOAuthTokenResponse, oauthScopes } from "#schemas/uncategorised";
 
 /*
 	Harmony: A FOSS re-implementation and extension of the Discord.com backend.
@@ -19,7 +18,7 @@ import { ConnectedAccountCommonOAuthTokenResponse } from "#schemas/uncategorised
 	You should have received a copy of the GNU Affero General Public License
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-export async function makeOAuthTokens(user_id: string, application: Application, scopes: string[]): Promise<ConnectedAccountCommonOAuthTokenResponse> {
+export async function makeOAuthTokens(user_id: string, application: Application, scopes: oauthScopes[]): Promise<ConnectedAccountCommonOAuthTokenResponse> {
     const o = OAuth2Grant.create({
         user_id,
         application,

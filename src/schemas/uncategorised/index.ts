@@ -103,3 +103,4 @@ export * from "./LazyRequestSchema.js";
 export * from "./SoundSchema.js";
 export * from "./Device.js";
 export * from "./PushNoti.js";
+export * from "./OAuth2Scropes.js";

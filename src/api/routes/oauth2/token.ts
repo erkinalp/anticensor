@@ -45,6 +45,7 @@ router.post(
                 relations: { bot: true },
             });
             if (grant.app_id !== client_id || grant.redir_uri !== redirect_uri) throw new HTTPError("params are invalid");
+            delete codes[code];
             res.json(await makeOAuthTokens(grant.user_id, app, grant.scopes));
         } else if (grant_type === "refresh_token") {
             if (!refresh_token) throw new HTTPError("missing required params");

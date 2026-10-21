@@ -19,13 +19,13 @@
 import { route } from "#harmony/api";
 import { ApiError, Application, DiscordApiErrors, FieldErrors, Member, Permissions, User, getPermission, Role, makeOAuthTokens, Config } from "#harmony/util";
 import { Request, Response, Router } from "express";
-import { ApplicationAuthorizeSchema } from "#harmony/schemas";
+import { ApplicationAuthorizeSchema, oauthScopes } from "#harmony/schemas";
 import crypto from "crypto";
 import { HTTPError } from "#lambert-server";
 
 const router = Router({ mergeParams: true });
 
-export const codes = {} as Record<string, { app_id: string; user_id: string; scopes: string[]; redir_uri: string }>;
+export const codes = {} as Record<string, { app_id: string; user_id: string; scopes: oauthScopes[]; redir_uri: string }>;
 
 router.get(
     "/",
@@ -210,7 +210,10 @@ router.post(
                 },
             });
         }
-        const scopes = scope.split(",");
+        const scopes = scope.split(",") as oauthScopes[];
+        if (scopes.some((_) => !oauthScopes.includes(_))) {
+            throw new HTTPError("unknown scopes");
+        }
 
         if (redirect_uri instanceof Object) {
             throw FieldErrors({

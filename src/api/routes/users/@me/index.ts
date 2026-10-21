@@ -33,14 +33,18 @@ router.get(
             },
         },
         permission: null,
+        oauth: {
+            required: false,
+            scopes: ["identify"],
+        },
     }),
     async (req: Request, res: Response) => {
-        res.json(
-            await User.findOne({
-                select: PrivateUserProjection,
-                where: { id: req.user_id },
-            }),
-        );
+        const u = await User.findOne({
+            select: PrivateUserProjection,
+            where: { id: req.user_id },
+        });
+        if (req.oauth && !req.oauth.hasGrants(["email"])) delete u?.email;
+        res.json(u);
     },
 );
 

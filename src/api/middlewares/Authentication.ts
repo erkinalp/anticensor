@@ -17,7 +17,7 @@
 */
 
 import { randomString } from "#harmony/api";
-import { checkTokenInt, Rights, Session, tokenIntents, User, UserTokenData } from "#harmony/util";
+import { checkTokenInt, OAuth2Grant, Rights, Session, tokenIntents, User, UserTokenData } from "#harmony/util";
 import { NextFunction, Request, Response } from "express";
 import { HTTPError } from "#lambert-server";
 
@@ -38,6 +38,7 @@ declare global {
             rights: Rights;
             fingerprint?: string;
             internal?: boolean;
+            oauth?: OAuth2Grant;
         }
     }
 }
@@ -60,6 +61,23 @@ export async function Authentication(req: Request, res: Response, next: NextFunc
     }
 
     try {
+        if (req.headers.authorization.startsWith("Bearer ")) {
+            const access_token = req.headers.authorization.replace("Bearer ", "");
+            const o = await OAuth2Grant.findOneOrFail({
+                where: { access_token },
+                relations: {
+                    application: true,
+                    user: true,
+                },
+            });
+            if (!o.isValid()) throw new HTTPError("Expired token", 401);
+            const user = o.user!;
+            req.user_bot = user.bot;
+            req.user = user;
+            req.rights = new Rights(Number(user.rights));
+            req.oauth = o;
+            return next();
+        }
         const { decoded, user, session, internal } = (req.tokenData = await checkTokenInt(req.headers.authorization, {
             ipAddress: req.ip,
             fingerprint: req.fingerprint,
