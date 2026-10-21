@@ -18,7 +18,7 @@
 
 export interface ApplicationAuthorizeSchema {
     authorize: boolean;
-    guild_id: string;
+    guild_id?: string;
     permissions?: string;
     captcha_key?: string;
     /**

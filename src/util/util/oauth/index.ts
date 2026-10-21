@@ -1,4 +1,4 @@
-import { Application } from "#harmony/util";
+import { Application, OAuth2Grant } from "#harmony/util";
 import { HTTPError } from "#lambert-server";
 import { ConnectedAccountCommonOAuthTokenResponse } from "#schemas/uncategorised";
 
@@ -19,6 +19,22 @@ import { ConnectedAccountCommonOAuthTokenResponse } from "#schemas/uncategorised
 	You should have received a copy of the GNU Affero General Public License
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-export async function makeOAuthTokens(user_id: string, app: Application, scopes: string[]): Promise<ConnectedAccountCommonOAuthTokenResponse> {
-    throw new HTTPError("not implemented yet", 501);
+export async function makeOAuthTokens(user_id: string, application: Application, scopes: string[]): Promise<ConnectedAccountCommonOAuthTokenResponse> {
+    const o = OAuth2Grant.create({
+        user_id,
+        application,
+        scopes,
+    });
+    o.refreshTokens();
+    console.log(o);
+    await o.save();
+    return o.toGrant();
+}
+export async function refreshTokens(refresh_token: string) {
+    const o = await OAuth2Grant.findOneByOrFail({
+        refresh_token,
+    });
+    o.refreshTokens();
+    await o.save();
+    return o.toGrant();
 }

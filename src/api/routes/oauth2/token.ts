@@ -16,7 +16,7 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Application, makeOAuthTokens } from "#harmony/util";
+import { Application, makeOAuthTokens, refreshTokens } from "#harmony/util";
 import { route } from "#harmony/api";
 import { HTTPError } from "#lambert-server";
 import { Request, Response, Router } from "express";
@@ -31,20 +31,24 @@ router.post(
         noAuth: true,
     }),
     async (req: Request, res: Response) => {
-        const { client_id, client_secret, grant_type, code, redirect_uri } = req.query as Record<string, string>;
-        if (!client_id || !client_secret || !grant_type) throw new HTTPError("missing required parms");
-        const app = await Application.findOneOrFail({
-            where: {
-                id: client_id as string,
-                secret: client_secret,
-            },
-            relations: { bot: true },
-        });
+        const { client_id, client_secret, grant_type, code, redirect_uri, refresh_token } = req.query as Record<string, string>;
+        if (!grant_type) throw new HTTPError("missing required params");
+
         if (grant_type === "authorization_code") {
-            if (!code || !redirect_uri) throw new HTTPError("missing required parms");
+            if (!code || !redirect_uri || !client_id || !client_secret) throw new HTTPError("missing required params");
             const grant = codes[code];
+            const app = await Application.findOneOrFail({
+                where: {
+                    id: client_id,
+                    secret: client_secret,
+                },
+                relations: { bot: true },
+            });
             if (grant.app_id !== client_id || grant.redir_uri !== redirect_uri) throw new HTTPError("params are invalid");
-            res.json(await makeOAuthTokens(req.user_id, app, grant.scopes));
+            res.json(await makeOAuthTokens(grant.user_id, app, grant.scopes));
+        } else if (grant_type === "refresh_token") {
+            if (!refresh_token) throw new HTTPError("missing required params");
+            res.json(await refreshTokens(refresh_token));
         }
     },
 );

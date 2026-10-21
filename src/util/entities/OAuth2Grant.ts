@@ -30,7 +30,9 @@ export class OAuth2Grant extends BaseClass {
     app_id: string;
 
     @JoinColumn({ name: "app_id" })
-    @ManyToOne(() => Application)
+    @ManyToOne(() => Application, {
+        onDelete: "CASCADE",
+    })
     application?: Relation<Application>;
 
     @Column({ type: String, nullable: false })
@@ -38,7 +40,9 @@ export class OAuth2Grant extends BaseClass {
     user_id: string;
 
     @JoinColumn({ name: "user_id" })
-    @ManyToOne(() => User)
+    @ManyToOne(() => User, {
+        onDelete: "CASCADE",
+    })
     user?: Relation<User>;
 
     @Column("text", { array: true, nullable: false })
@@ -60,7 +64,7 @@ export class OAuth2Grant extends BaseClass {
             application: this.application!.toJSON(),
         };
     }
-    expireTime() {
+    get expireTime() {
         //TODO would making this dynamic based on the permissions be ideal? We could make it so that certain perms have long lived tokens and some have short lived tokens depending on the use cases and danger levels
         return 60 * 60 * 12; // 12 hours
     }
@@ -72,5 +76,13 @@ export class OAuth2Grant extends BaseClass {
             refresh_token: this.refresh_token,
             scope: this.scopes.join(","),
         };
+    }
+    refreshTokens() {
+        const buf = Buffer.alloc(64);
+        crypto.getRandomValues(buf);
+        this.access_token = buf.toString("base64");
+        crypto.getRandomValues(buf);
+        this.refresh_token = buf.toString("base64");
+        this.expires = new Date(Date.now() + this.expireTime * 1000);
     }
 }

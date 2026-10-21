@@ -185,7 +185,7 @@ router.post(
         // const { client_id, scope, response_type, redirect_url } = req.query;
         const { client_id, scope, response_type, state } = req.query;
         let { redirect_uri } = req.query;
-        if (scope !== "bot" && scope !== "code" && scope !== "token") {
+        if (response_type !== "bot" && response_type !== "code" && response_type !== "token") {
             throw FieldErrors({
                 client_id: {
                     code: "BASE_TYPE_REQUIRED",
@@ -212,14 +212,6 @@ router.post(
         }
         const scopes = scope.split(",");
 
-        if (response_type instanceof Object || (typeof response_type === "string" && !(response_type === "code" || response_type === "token"))) {
-            throw FieldErrors({
-                client_id: {
-                    code: "BASE_TYPE_REQUIRED",
-                    message: req.i18n.field.BASE_TYPE_REQUIRED(),
-                },
-            });
-        }
         if (redirect_uri instanceof Object) {
             throw FieldErrors({
                 client_id: {
@@ -228,15 +220,6 @@ router.post(
                 },
             });
         }
-
-        // TODO: ensure guild_id is not an empty string
-        // TODO: captcha verification
-        // TODO: MFA verification
-
-        const perms = await getPermission(req.user_id, body.guild_id, undefined, { member_relations: ["user"] });
-        // getPermission cache won't exist if we're owner
-        if (Object.keys(perms.cache || {}).length > 0 && perms.cache.member?.user.bot) throw DiscordApiErrors.UNAUTHORIZED;
-        perms.hasThrow("MANAGE_GUILD");
 
         const app = await Application.findOne({
             where: {
@@ -271,6 +254,13 @@ router.post(
         }
 
         if (scopes.includes("bot")) {
+            if (!body.guild_id) throw new HTTPError("guild_id must be specified for bot invites");
+
+            const perms = await getPermission(req.user_id, body.guild_id, undefined, { member_relations: ["user"] });
+            // getPermission cache won't exist if we're owner
+            if (Object.keys(perms.cache || {}).length > 0 && perms.cache.member?.user.bot) throw DiscordApiErrors.UNAUTHORIZED;
+
+            perms.hasThrow("MANAGE_GUILD");
             await Member.addToGuild(app.id, body.guild_id);
             if (body.permissions) {
                 const mask = ~perms.bitfield;
@@ -297,6 +287,7 @@ router.post(
             res.json({
                 location: redirect_uri ?? "", // redirect URL
             });
+            return;
         } else if (response_type === "code") {
             const url = new URL(redirect_uri!);
             if (typeof state === "string") url.searchParams.set("state", state);
@@ -307,9 +298,11 @@ router.post(
                 scopes,
                 redir_uri: redirect_uri!,
             };
+            url.searchParams.set("code", code);
             res.json({
                 location: url.toString(),
             });
+            return;
         } else {
             const obj = await makeOAuthTokens(req.user_id, app, scopes);
             const url = new URL(redirect_uri!);
@@ -324,6 +317,7 @@ router.post(
             res.json({
                 location: url.toString(),
             });
+            return;
         }
     },
 );
