@@ -169,21 +169,23 @@ router.put(
             },
         },
         permission: null,
+        oauth: {
+            required: false,
+            scopes: ["guilds.join"],
+        },
     }),
     async (req: Request, res: Response) => {
         // TODO: Lurker mode
 
-        const rights = await getRights(req.user_id);
+        const rights = req.rights ?? (await getRights(req.user_id));
 
         const { guild_id } = req.params as { [key: string]: string };
         let { member_id } = req.params as { [key: string]: string };
-        if (member_id === "@me") {
+        if (member_id === "@me" || member_id === req.user_id) {
             member_id = req.user_id;
             rights.hasThrow("JOIN_GUILDS");
             if (req.user_bot && !Config.get().user.botsCanUseInvites) throw DiscordApiErrors.BOT_PROHIBITED_ENDPOINT;
         } else {
-            // TODO: check oauth2 scope
-
             throw DiscordApiErrors.MISSING_REQUIRED_OAUTH2_SCOPE;
         }
 
