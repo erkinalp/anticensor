@@ -179,6 +179,9 @@ router.post(
             },
         },
         permission: null,
+        mfa: {
+            enabled: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const body = req.body as ApplicationAuthorizeSchema;
