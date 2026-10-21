@@ -25,7 +25,6 @@ export async function makeOAuthTokens(user_id: string, application: Application,
         scopes,
     });
     o.refreshTokens();
-    console.log(o);
     await o.save();
     return o.toGrant();
 }
