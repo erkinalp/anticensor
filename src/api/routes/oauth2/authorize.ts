@@ -17,14 +17,15 @@
 */
 
 import { route } from "#harmony/api";
-import { ApiError, Application, DiscordApiErrors, FieldErrors, Member, Permissions, User, getPermission, Role } from "#harmony/util";
+import { ApiError, Application, DiscordApiErrors, FieldErrors, Member, Permissions, User, getPermission, Role, makeOAuthTokens, Config } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { ApplicationAuthorizeSchema } from "#harmony/schemas";
 import crypto from "crypto";
+import { HTTPError } from "#lambert-server";
 
 const router = Router({ mergeParams: true });
 
-const codes = {} as Record<string, { app_id: string; user_id: string; scopes: string[] }>;
+export const codes = {} as Record<string, { app_id: string; user_id: string; scopes: string[]; redir_uri: string }>;
 
 router.get(
     "/",
@@ -292,24 +293,37 @@ router.post(
             }
         }
 
-        if (scope === "bot") {
+        if (scope === "bot" || !response_type) {
             res.json({
                 location: redirect_uri ?? "", // redirect URL
             });
+        } else if (response_type === "code") {
+            const url = new URL(redirect_uri!);
+            if (typeof state === "string") url.searchParams.set("state", state);
+            const code = crypto.randomBytes(20).toString("hex");
+            codes[code] = {
+                app_id: app.id,
+                user_id: req.user_id,
+                scopes,
+                redir_uri: redirect_uri!,
+            };
+            res.json({
+                location: url.toString(),
+            });
         } else {
-            if (response_type === "code") {
-                const url = new URL(redirect_uri!);
-                if (typeof state === "string") url.searchParams.set("state", state);
-                const code = crypto.randomBytes(20).toString("hex");
-                codes[code] = {
-                    app_id: app.id,
-                    user_id: req.user_id,
-                    scopes,
-                };
-                res.json({
-                    location: url.toString(),
-                });
-            }
+            const obj = await makeOAuthTokens(req.user_id, app, scopes);
+            const url = new URL(redirect_uri!);
+            const params = new URLSearchParams();
+            params.set("access_token", obj.access_token);
+            params.set("token_type", obj.token_type);
+            if (obj.expires_in) params.set("expires_in", obj.expires_in + "");
+            params.set("scope", obj.scope);
+            if (typeof state === "string") params.set("state", state);
+            params.set("iss", Config.get().api.endpointPublic!);
+            url.hash = params.toString();
+            res.json({
+                location: url.toString(),
+            });
         }
     },
 );
