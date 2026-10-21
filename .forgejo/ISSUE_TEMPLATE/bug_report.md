@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Create a report to help us improve, please delete sections you don't fill out
 title: ''
 labels: ''
 assignees: ''
@@ -27,7 +27,6 @@ If applicable, add console logs to help give more information about your problem
  - OS: [e.g. Debian Linux, Arch Linux etc.]
  - Version (If not applicable skip): [e.g Ubuntu 22.04 LTS/Windows Server 2022]
  - Node Version: [e.g Node v18.7.0]
- - Python 3 Version: [e.g Python 3.10.6]
 
 **Env and Software info**
  - Release: [e.g. 0.1.0]

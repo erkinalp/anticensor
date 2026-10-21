@@ -38,6 +38,7 @@ router.post(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { password, token } = req.body as PasswordResetSchema;

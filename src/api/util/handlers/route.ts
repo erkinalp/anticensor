@@ -21,7 +21,7 @@ import { AsyncValidateFunction, ValidateFunction } from "ajv";
 import { NextFunction, Request, Response } from "express";
 import { ajv } from "#harmony/schemas";
 import { BigNumber } from "bignumber.js";
-import crypto from "crypto";
+import { HTTPError } from "#lambert-server";
 
 const ignoredRequestSchemas = [
     // skip validation for settings proto JSON updates - TODO: figure out if this even possible to fix?
@@ -73,6 +73,7 @@ export interface RouteOptions {
         required?: boolean;
         password_fallback?: boolean;
     };
+    noAuth?: boolean;
     // test?: {
     // 	response?: RouteResponse;
     // 	body?: unknown;
@@ -141,6 +142,7 @@ export function route(opts: RouteOptions) {
     }
 
     return async (req: Request, res: Response, next: NextFunction) => {
+        if (!req.authorized && !opts.noAuth) next(new HTTPError("Missing Authorization Header", 401));
         if (opts.permission) {
             const { guild_id, channel_id } = req.params as { [key: string]: string };
             req.permission = await getPermission(req.user_id, guild_id, channel_id);

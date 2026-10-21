@@ -101,3 +101,5 @@ export * from "./WebRTCInternalSchemas.js";
 export * from "./PollPutSchema.js";
 export * from "./LazyRequestSchema.js";
 export * from "./SoundSchema.js";
+export * from "./Device.js";
+export * from "./PushNoti.js";

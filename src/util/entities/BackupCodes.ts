@@ -26,7 +26,7 @@ import { Config } from "../util/index.js";
     name: "backup_codes",
 })
 export class BackupCode extends BaseClass {
-    @Column()
+    @Column({ nullable: false })
     @RelationId((backup: BackupCode) => backup.user)
     user_id: string;
 
@@ -42,6 +42,13 @@ export class BackupCode extends BaseClass {
 
     @Column()
     expired: boolean;
+    toJSON() {
+        return {
+            user_id: this.user_id,
+            code: this.code,
+            consumed: this.consumed,
+        };
+    }
 }
 
 export function generateMfaBackupCodes(user_id: string) {

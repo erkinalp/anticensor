@@ -30,6 +30,7 @@ router.get(
             },
         },
         spacebarOnly: true,
+        noAuth: true,
         permission: null,
     }),
     (req: Request, res: Response) => {
