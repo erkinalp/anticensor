@@ -64,7 +64,17 @@ router.post(
     async (req: Request, res: Response) => {
         const body = req.body as OAuthSchema;
         const o = await OAuth2Grant.findOneOrFail({ where: [{ access_token: body.token }, { refresh_token: body.token }] });
-        await OAuth2Grant.delete({ app_id: o.app_id });
+        await OAuth2Grant.delete({ app_id: o.app_id, user_id: o.user_id });
+        res.json({});
+    },
+);
+router.delete(
+    "/:app_id",
+    route({
+        permission: null,
+    }),
+    async (req: Request, res: Response) => {
+        await OAuth2Grant.delete({ app_id: req.params.app_id as string, user_id: req.user_id });
         res.json({});
     },
 );
