@@ -202,6 +202,14 @@ export function OEmbedToEmbed(url: URL, e: OEmbed) {
             } satisfies Embed;
     }
 }
+export async function OEmbedLink(url: URL) {
+    const res = await proxyFetch(url);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const e = parseOEmbed(json);
+    if (!e) return null;
+    return OEmbedToEmbed(url, e);
+}
 export type OEmbed = Exclude<ReturnType<typeof parseOEmbed>, null>;
 export async function handleUrl(url: URL): Promise<Embed | null> {
     const urlstr = url.toString();
@@ -224,8 +232,7 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
     const res = await proxyFetch(queryFor);
     if (!res.ok) return null;
     const json = await res.json();
-    console.log(json);
     const e = parseOEmbed(json);
     if (!e) return null;
-    return OEmbedToEmbed(e, url);
+    return OEmbedToEmbed(url, e);
 }

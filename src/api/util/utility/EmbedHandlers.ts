@@ -25,7 +25,7 @@ const { yellow } = pkg;
 import probe from "probe-image-size";
 import { FindOptionsWhere, In } from "typeorm";
 import { proxyFetch } from "../../../util/util/porxyFetch.js";
-import { handleUrl } from "./oembed.js";
+import { handleUrl, OEmbedLink } from "./oembed.js";
 
 export function getDefaultFetchOptions() {
     return {
@@ -170,18 +170,35 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
     if (ohandle) return ohandle;
     switch (key) {
         default: {
+            async function OEmbedHeaders(obj: Headers) {
+                const link = obj.get("link");
+                if (link) {
+                    const l = link.match(/^<(?<link>.*)>.*type="application\/json\+oembed"/m)?.groups?.link;
+                    if (!l || !URL.canParse(l)) return null;
+                    return OEmbedLink(new URL(l));
+                }
+            }
             const url = new URL(urlLike);
             const type = await proxyFetch(url, {
                 ...getDefaultFetchOptions(),
                 method: "HEAD",
             });
+            const o = await OEmbedHeaders(type.headers);
+            if (o) return o;
             if (type.headers.get("content-type")?.indexOf("image") !== -1) return await genericImageHandler(url);
 
             const response = await doFetch(url);
             if (!response) return null;
+            const o2 = await OEmbedHeaders(response.headers);
+            if (o2) return o2;
 
             const text = await response.text();
             const metas = getMetaDescriptions(text);
+            const l = metas.$("link[rel='alternate'][type='application/json+oembed']");
+            if (l.length === 1) {
+                const e = URL.canParse(l[0].attribs.href) ? OEmbedLink(new URL(l[0].attribs.href)) : null;
+                if (e) return e;
+            }
 
             // TODO: handle video
 
