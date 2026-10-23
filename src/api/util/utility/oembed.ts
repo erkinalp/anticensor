@@ -79,77 +79,77 @@ async function returnProviders() {
     providers = p;
     return p;
 }
-function optNumber<X extends string>(obj: object, strs: X[]): Record<X, number | undefined> | null {
-    const b = {} as Record<X, number | undefined>;
+function optNumber<X extends string, Y extends object>(obj: object, strs: X[], o: Y): o is Y & Record<X, number | undefined> {
+    const b = o as Record<X, number | undefined>;
     for (const str of strs) {
         if (str in obj) {
             const r = obj[str as keyof typeof obj] as unknown;
             if (typeof r === "number" || r === undefined) b[str] = r;
             else if (typeof r === "string" && r.match(/[0-9]*/)) b[str] = +r;
-            else return null;
+            else return false;
         }
     }
-    return b;
+    return true;
 }
-function requiredNumber<X extends string>(obj: object, strs: X[]): Record<X, number> | null {
-    const b = {} as Record<X, number>;
+
+function requiredNumber<X extends string, Y extends object>(obj: object, strs: X[], o: Y): o is Y & Record<X, number> {
+    const b = o as Record<X, number>;
     for (const str of strs) {
         if (str in obj) {
             const r = obj[str as keyof typeof obj] as unknown;
             if (typeof r === "number") b[str] = r;
             else if (typeof r === "string" && r.match(/[0-9]*/)) b[str] = +r;
-            else return null;
+            else return false;
         }
     }
-    return b;
+    return true;
 }
-function optString<X extends string>(obj: object, strs: X[]): Record<X, string | undefined> | null {
-    const b = {} as Record<X, string | undefined>;
-    for (const str of strs) {
-        if (str in obj) {
-            const r = obj[str as keyof typeof obj] as unknown;
-            if (typeof r === "string" || r === undefined) b[str] = r;
-            else return null;
-        }
-    }
-    return b;
-}
-function requiredString<X extends string>(obj: object, strs: X[]): Record<X, string> | null {
-    const b = {} as Record<X, string>;
+
+function optString<X extends string, Y extends object>(obj: object, strs: X[], o: Y): o is Y & Record<X, string | undefined> {
+    const b = o as Record<X, string | undefined>;
     for (const str of strs) {
         if (str in obj) {
             const r = obj[str as keyof typeof obj] as unknown;
             if (typeof r === "string") b[str] = r;
-            else return null;
+            else return false;
         }
     }
-    return b;
+    return true;
 }
+function requiredString<X extends string, Y extends object>(obj: object, strs: X[], o: Y): o is Y & Record<X, string> {
+    const b = o as Record<X, string>;
+    for (const str of strs) {
+        if (str in obj) {
+            const r = obj[str as keyof typeof obj] as unknown;
+            if (typeof r === "string") b[str] = r;
+            else return false;
+        }
+    }
+    return true;
+}
+type Resolve<T> = T extends Array<unknown> ? T : { [K in keyof T]: T[K] };
+
 function parseOEmbed(obj: unknown) {
     if (!(obj instanceof Object)) return null;
-    const p = [
-        requiredString(obj, ["type"] as const)!,
-        optString(obj, ["version", "title", "author_name", "author_url", "provider_name", "provider_url", "cache_age", "thumbnail_url"] as const)!,
-    ] as const;
-    const n = optNumber(obj, ["thumbnail_width", "thumbnail_height"] as const);
-    if (p.some((_) => _ === null) || !n) return null;
-    const o = Object.assign(...p, n);
+    const o = {};
+    if (
+        !requiredString(obj, ["type"] as const, o) ||
+        !optString(obj, ["version", "title", "author_name", "author_url", "provider_name", "provider_url", "cache_age", "thumbnail_url"] as const, o) ||
+        !optNumber(obj, ["thumbnail_width", "thumbnail_height"] as const, o)
+    )
+        return null;
     switch (o.type) {
         case "photo": {
-            const p = requiredString(obj, ["url"] as const);
-            const n = requiredNumber(obj, ["width", "height"] as const);
-            if (!p || !n) return null;
-            return { ...Object.assign(o, p, n), type: "photo" as const };
+            if (!requiredString(obj, ["url"] as const, o) || !requiredNumber(obj, ["width", "height"] as const, o)) return null;
+            return o as Resolve<typeof o & { type: "photo" }>;
         }
         case "rich":
         case "video": {
-            const p = requiredString(obj, ["html"] as const);
-            const n = requiredNumber(obj, ["width", "height"] as const);
-            if (!p || !n) return null;
-            return { ...Object.assign(o, p, n), type: o.type as "video" | "rich" };
+            if (!requiredString(obj, ["html"] as const, o) || !requiredNumber(obj, ["width", "height"] as const, o)) return null;
+            return o as Resolve<typeof o & { type: "video" | "rich" }>;
         }
         case "link": {
-            return { ...o, type: "link" as const };
+            return o as Resolve<typeof o & { type: "link" }>;
         }
         default:
             return null;
