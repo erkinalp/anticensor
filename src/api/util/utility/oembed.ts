@@ -155,32 +155,7 @@ function parseOEmbed(obj: unknown) {
             return null;
     }
 }
-
-export type OEmbed = Exclude<ReturnType<typeof parseOEmbed>, null>;
-export async function handleUrl(url: URL): Promise<Embed | null> {
-    const urlstr = url.toString();
-    const p = await returnProviders();
-    const c = convertUrl(urlstr);
-    if (!c) return null;
-    const { notsub } = c;
-    const m = p.get(notsub);
-    if (!m) return null;
-    let queryFor: undefined | URL;
-    for (const matcher of m) {
-        if (matcher.match(urlstr)) {
-            queryFor = matcher.oembed_url;
-        }
-    }
-    if (!queryFor) return null;
-    queryFor = new URL(queryFor);
-    queryFor.searchParams.set("url", urlstr);
-    queryFor.searchParams.set("format", "json");
-    const res = await proxyFetch(queryFor);
-    if (!res.ok) return null;
-    const json = await res.json();
-    console.log(json);
-    const e = parseOEmbed(json);
-    if (!e) return null;
+export function OEmbedToEmbed(url: URL, e: OEmbed) {
     const cust = custom(url, e);
     if (cust) return cust;
     switch (e.type) {
@@ -226,4 +201,31 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
                     : undefined,
             } satisfies Embed;
     }
+}
+export type OEmbed = Exclude<ReturnType<typeof parseOEmbed>, null>;
+export async function handleUrl(url: URL): Promise<Embed | null> {
+    const urlstr = url.toString();
+    const p = await returnProviders();
+    const c = convertUrl(urlstr);
+    if (!c) return null;
+    const { notsub } = c;
+    const m = p.get(notsub);
+    if (!m) return null;
+    let queryFor: undefined | URL;
+    for (const matcher of m) {
+        if (matcher.match(urlstr)) {
+            queryFor = matcher.oembed_url;
+        }
+    }
+    if (!queryFor) return null;
+    queryFor = new URL(queryFor);
+    queryFor.searchParams.set("url", urlstr);
+    queryFor.searchParams.set("format", "json");
+    const res = await proxyFetch(queryFor);
+    if (!res.ok) return null;
+    const json = await res.json();
+    console.log(json);
+    const e = parseOEmbed(json);
+    if (!e) return null;
+    return OEmbedToEmbed(e, url);
 }
