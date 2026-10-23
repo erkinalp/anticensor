@@ -19,6 +19,7 @@ import { makeEmbedImage } from "./EmbedHandlers.js";
 import { Embed, EmbedType } from "#schemas/api";
 import escape from "regexp.escape";
 import { custom } from "./customOEmbed.js";
+import { proxyFetch } from "../../../util/util/porxyFetch.js";
 function convertUrl(url: string) {
     const domain = /^https?:\/\/(?<domain>(?:[a-zA-Z0-9*]*\.?)*)/gm.exec(url)?.groups?.domain;
     if (!domain) return null;
@@ -171,7 +172,7 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
     queryFor = new URL(queryFor);
     queryFor.searchParams.set("url", urlstr);
     queryFor.searchParams.set("format", "json");
-    const res = await fetch(queryFor);
+    const res = await proxyFetch(queryFor);
     if (!res.ok) return null;
     const json = await res.json();
     const e = parseOEmbed(json);
