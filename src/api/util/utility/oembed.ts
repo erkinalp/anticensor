@@ -85,6 +85,7 @@ function optNumber<X extends string>(obj: object, strs: X[]): Record<X, number |
         if (str in obj) {
             const r = obj[str as keyof typeof obj] as unknown;
             if (typeof r === "number" || r === undefined) b[str] = r;
+            else if (typeof r === "string" && r.match(/[0-9]*/)) b[str] = +r;
             else return null;
         }
     }
@@ -96,6 +97,7 @@ function requiredNumber<X extends string>(obj: object, strs: X[]): Record<X, num
         if (str in obj) {
             const r = obj[str as keyof typeof obj] as unknown;
             if (typeof r === "number") b[str] = r;
+            else if (typeof r === "string" && r.match(/[0-9]*/)) b[str] = +r;
             else return null;
         }
     }
@@ -153,6 +155,7 @@ function parseOEmbed(obj: unknown) {
             return null;
     }
 }
+
 export type OEmbed = Exclude<ReturnType<typeof parseOEmbed>, null>;
 export async function handleUrl(url: URL): Promise<Embed | null> {
     const urlstr = url.toString();
@@ -175,6 +178,7 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
     const res = await proxyFetch(queryFor);
     if (!res.ok) return null;
     const json = await res.json();
+    console.log(json);
     const e = parseOEmbed(json);
     if (!e) return null;
     const cust = custom(url, e);
