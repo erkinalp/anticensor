@@ -229,10 +229,5 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
     queryFor = new URL(queryFor);
     queryFor.searchParams.set("url", urlstr);
     queryFor.searchParams.set("format", "json");
-    const res = await proxyFetch(queryFor);
-    if (!res.ok) return null;
-    const json = await res.json();
-    const e = parseOEmbed(json);
-    if (!e) return null;
-    return OEmbedToEmbed(url, e);
+    return OEmbedLink(queryFor);
 }
