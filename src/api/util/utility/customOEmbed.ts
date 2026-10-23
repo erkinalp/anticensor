@@ -26,6 +26,7 @@ export function custom(url: URL, e: OEmbed) {
             case "youtu.be":
             case "youtube.com":
             case "music.youtube.com":
+            case "m.youtube.com":
             case "www.youtube.com": {
                 if (e.type !== "video") return null;
                 const vurl = /src=(?<url>".*?")/gm.exec(e.html)?.groups?.url;
