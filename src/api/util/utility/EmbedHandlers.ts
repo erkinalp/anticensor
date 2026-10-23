@@ -25,6 +25,7 @@ const { yellow } = pkg;
 import probe from "probe-image-size";
 import { FindOptionsWhere, In } from "typeorm";
 import { proxyFetch } from "../../../util/util/porxyFetch.js";
+import { handleUrl } from "./oembed.js";
 
 export function getDefaultFetchOptions() {
     return {
@@ -38,7 +39,7 @@ export function getDefaultFetchOptions() {
     } as const;
 }
 
-const makeEmbedImage = (url: string | undefined, width: number | undefined, height: number | undefined): Required<EmbedImage> | undefined => {
+export const makeEmbedImage = (url: string | undefined, width: number | undefined, height: number | undefined): Required<EmbedImage> | undefined => {
     if (!url || !width || !height) return undefined;
     return {
         url,
@@ -165,6 +166,8 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
     if (broken.has(key)) return null;
     if (!blackList) blackList = new Set(Config.get().embeds.blackList);
     if (blackList.has(key)) return null;
+    const ohandle = URL.canParse(urlLike) ? await handleUrl(new URL(urlLike)) : null;
+    if (ohandle) return ohandle;
     switch (key) {
         default: {
             const url = new URL(urlLike);
@@ -318,45 +321,6 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
                 },
                 fields,
                 // TODO: Video
-            };
-        }
-
-        case "youtu.be":
-        case "youtube.com":
-        case "music.youtube.com":
-        case "www.youtube.com": {
-            const url = new URL(urlLike);
-            const response = await doFetch(url, {
-                headers: {
-                    cookie: Config.get().embeds.youtube.cookie ?? "CONSENT=PENDING+999; hl=en",
-                    // TODO: dynamically obtain current system curl's user agent, ie. via https://ifconfig.me/ua
-                    ...(Config.get().embeds.youtube.useCurlUserAgent ? { "user-agent": "curl/8.18.0" } : {}),
-                    ...(Config.get().embeds.youtube.userAgent != null
-                        ? { "user-agent": Config.get().embeds.youtube.userAgent ?? undefined /* type check fails for some reason otherwise */ }
-                        : {}),
-                },
-            });
-            if (!response) return null;
-            const metas = getMetaDescriptions(await response.text());
-
-            return {
-                video: makeEmbedImage(metas.youtube_embed, metas.width, metas.height),
-                url: url.href,
-                type: metas.youtube_embed ? EmbedType.video : EmbedType.link,
-                title: metas.title,
-                thumbnail: makeEmbedImage(metas.image || metas.image_fallback, metas.width, metas.height),
-                provider: {
-                    url: "https://www.youtube.com",
-                    name: "YouTube",
-                },
-                description: metas.description,
-                color: 16711680,
-                author: metas.author
-                    ? {
-                          name: metas.author,
-                          // TODO: author channel url
-                      }
-                    : undefined,
             };
         }
 

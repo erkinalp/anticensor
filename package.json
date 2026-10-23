@@ -83,6 +83,7 @@
     },
     "dependencies": {
         "@toondepauw/node-zstd": "^1.2.0",
+        "@types/regexp.escape": "^2.0.0",
         "ajv": "^8.18.0",
         "ajv-formats": "^3.0.1",
         "amqplib": "^0.10.9",
@@ -115,6 +116,7 @@
         "pg-query-stream": "^4.17.0",
         "picocolors": "^1.1.1",
         "probe-image-size": "^7.2.3",
+        "regexp.escape": "^2.0.1",
         "tslib": "^2.8.1",
         "typeorm": "^1.1.1",
         "undici": "^8.6.0",
