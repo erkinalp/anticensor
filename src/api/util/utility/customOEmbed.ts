@@ -44,6 +44,12 @@ export function custom(url: URL, e: OEmbed) {
                               url: e.provider_url,
                           }
                         : undefined,
+                    author: e.author_name
+                        ? {
+                              name: e.author_name,
+                              url: e.author_url,
+                          }
+                        : undefined,
                 } satisfies Embed;
             }
         }

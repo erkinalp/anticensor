@@ -184,7 +184,7 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
         case "link":
             return {
                 url: url.href,
-                type: EmbedType.link,
+                type: e.type === "link" ? EmbedType.link : EmbedType.article,
                 title: e.title,
                 thumbnail: makeEmbedImage(e.thumbnail_url, e.thumbnail_width, e.thumbnail_height),
                 provider: e.provider_name
@@ -193,11 +193,17 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
                           url: e.provider_url,
                       }
                     : undefined,
+                author: e.author_name
+                    ? {
+                          name: e.author_name,
+                          url: e.author_url,
+                      }
+                    : undefined,
             } satisfies Embed;
         case "photo":
             return {
                 url: url.href,
-                type: EmbedType.video,
+                type: EmbedType.image,
                 title: e.title,
                 thumbnail: makeEmbedImage(e.url, e.width, e.height),
                 video: {},
@@ -205,6 +211,12 @@ export async function handleUrl(url: URL): Promise<Embed | null> {
                     ? {
                           name: e.provider_name,
                           url: e.provider_url,
+                      }
+                    : undefined,
+                author: e.author_name
+                    ? {
+                          name: e.author_name,
+                          url: e.author_url,
                       }
                     : undefined,
             } satisfies Embed;
