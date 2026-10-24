@@ -146,10 +146,11 @@ export function route(opts: RouteOptions) {
     }
 
     return async (req: Request, res: Response, next: NextFunction) => {
-        if (!req.authorized && !opts.noAuth && !(opts.oauth && req.oauth)) next(new HTTPError("Missing Authorization Header", 401));
+        if (!req.authorized && !opts.noAuth && !(opts.oauth && req.oauth)) return next(new HTTPError("Missing Authorization Header", 401));
         oauth: if (opts.oauth) {
+            if (!req.oauth && opts.oauth.required) return next(new HTTPError("Bad Authorization", 401));
             if (req.authorized && !opts.oauth.required) break oauth;
-            if (!req.oauth || !req.oauth.hasGrants(opts.oauth.scopes)) next(new HTTPError("Bad Authorization", 401));
+            if (!req.oauth || !req.oauth.hasGrants(opts.oauth.scopes)) return next(new HTTPError("Bad Authorization", 401));
         }
         if (opts.permission) {
             const { guild_id, channel_id } = req.params as { [key: string]: string };
