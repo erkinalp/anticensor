@@ -46,5 +46,6 @@ export const oauthScopes = [
     "rpc.voice.write",
     "voice",
     "webhook.incoming",
+    "openid",
 ] as const;
 export type oauthScopes = (typeof oauthScopes)[number];
