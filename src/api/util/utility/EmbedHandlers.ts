@@ -408,7 +408,7 @@ export async function EmbedHandlers(urlLike: string, key?: string): Promise<null
 const LINK_REGEX = /<?https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)>?/g;
 
 export function getMessageContentUrls(message: Message) {
-    const content = message.content?.replace(/ *`[^)]*` */g, ""); // remove markdown
+    const content = message.content?.replace(/ *`[^`]*` */g, "")?.replace(/ *\|\|(\|?[^|])*\|\| */g, ""); // remove markdown
 
     return content?.match(LINK_REGEX) ?? [];
 }
