@@ -49,7 +49,7 @@ export const ajv = new Ajv({
     strict: true,
     strictRequired: true,
     allowUnionTypes: true,
-    removeAdditional: "all",
+    removeAdditional: "failing",
 });
 
 addFormats.default(ajv);
