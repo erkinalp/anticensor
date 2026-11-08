@@ -26,8 +26,6 @@ export class Tenor extends GifProvider {
         };
     }
     enabled(): boolean {
-        return false;
-        /*
         try {
             this.getGifApiKey();
             return true;
@@ -35,7 +33,6 @@ export class Tenor extends GifProvider {
             //ignore error
         }
         return false;
-		*/
     }
     async search({ q, media_format, locale, limit }: { q: string; media_format: string; locale?: string; limit?: string }) {
         const apiKey = this.getGifApiKey();
