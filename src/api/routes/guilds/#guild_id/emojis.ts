@@ -132,7 +132,7 @@ router.post(
             guild_id: guild_id,
             data: {
                 guild_id: guild_id,
-                emojis: await Emoji.find({ where: { guild_id: guild_id } }),
+                emojis: (await Emoji.find({ where: { guild_id: guild_id } })).map((_) => _.toJSON()),
             },
         } satisfies GuildEmojisUpdateEvent);
 
@@ -171,7 +171,7 @@ router.patch(
             guild_id: guild_id,
             data: {
                 guild_id: guild_id,
-                emojis: await Emoji.find({ where: { guild_id: guild_id } }),
+                emojis: (await Emoji.find({ where: { guild_id: guild_id } })).map((_) => _.toJSON()),
             },
         } satisfies GuildEmojisUpdateEvent);
 
@@ -203,7 +203,7 @@ router.delete(
             guild_id: guild_id,
             data: {
                 guild_id: guild_id,
-                emojis: await Emoji.find({ where: { guild_id: guild_id } }),
+                emojis: (await Emoji.find({ where: { guild_id: guild_id } })).map((_) => _.toJSON()),
             },
         } satisfies GuildEmojisUpdateEvent);
 
