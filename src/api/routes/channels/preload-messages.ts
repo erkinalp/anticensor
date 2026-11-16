@@ -46,7 +46,7 @@ router.post(
                 message: `Cannot preload more than ${Config.get().limits.message.maxPreloadCount} channels at once.`,
             });
 
-        const channels = await Channel.find({ where: { id: In(body.channels) } });
+        const channels = await Channel.find({ where: { id: In(body.channels) }, relations: { recipients: true } });
         await Promise.all(
             channels.map(async (channel) => {
                 const perm = await channel.getUserPermissions({ user: req.user });
@@ -59,6 +59,7 @@ router.post(
                     Message.findOne({
                         where: { channel_id: channelId },
                         order: { timestamp: "DESC" },
+                        relations: Message.stdRelations,
                     }),
                 ),
             )
