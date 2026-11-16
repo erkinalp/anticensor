@@ -46,7 +46,7 @@ router.get(
             relations: { user: true },
         });
 
-        return res.json(emojis);
+        return res.json(emojis.map((_) => _.toJSON()));
     },
 );
 
@@ -76,7 +76,7 @@ router.get(
             relations: { user: true },
         });
 
-        return res.json(emoji);
+        return res.json(emoji.toJSON());
     },
 );
 
@@ -136,7 +136,7 @@ router.post(
             },
         } satisfies GuildEmojisUpdateEvent);
 
-        return res.status(201).json(emoji);
+        return res.status(201).json(emoji.toJSON());
     },
 );
 
@@ -175,7 +175,7 @@ router.patch(
             },
         } satisfies GuildEmojisUpdateEvent);
 
-        return res.json(emoji);
+        return res.json(emoji.toJSON());
     },
 );
 

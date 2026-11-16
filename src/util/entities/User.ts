@@ -95,13 +95,13 @@ export class User extends BaseClass {
     @Column({ select: false })
     nsfw_allowed: boolean = true; // if the user can do age-restricted actions (NSFW channels/guilds/commands) // TODO: depending on age
 
-    @Column()
+    @Column({ default: false })
     mfa_enabled: boolean = false; // if multi factor authentication is enabled
 
     @Column({ default: false })
     webauthn_enabled: boolean = false; // if webauthn multi factor authentication is enabled
 
-    @Column({ nullable: true })
+    @Column({ nullable: true, default: false })
     totp_secret?: string = "";
 
     @Column({ nullable: true, select: false })

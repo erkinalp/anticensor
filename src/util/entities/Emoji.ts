@@ -62,4 +62,11 @@ export class Emoji extends BaseClass {
 
     @Column({ type: "simple-array", nullable: true })
     groups: string[]; // user groups this emoji is whitelisted to (Spacebar extension)
+
+    toJSON() {
+        return {
+            ...this,
+            user: this.user?.toPublicUser(),
+        };
+    }
 }
