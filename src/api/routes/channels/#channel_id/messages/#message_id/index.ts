@@ -16,38 +16,14 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import {
-    Channel,
-    Message,
-    MessageCreateEvent,
-    MessageDeleteEvent,
-    MessageUpdateEvent,
-    Snowflake,
-    SpacebarApiErrors,
-    emitEvent,
-    getPermission,
-    getRights,
-    NewUrlUserSignatureData,
-    Config,
-} from "#harmony/util";
+import { Channel, Message, MessageDeleteEvent, MessageUpdateEvent, emitEvent, getPermission, getRights } from "#harmony/util";
 import { Request, Response, Router } from "express";
-import { HTTPError } from "#lambert-server";
-import multer from "multer";
 
-import { handleMessage, postHandleMessage, route, uploadFiles } from "#harmony/api";
-import { MessageCreateAttachment, MessageCreateCloudAttachment, MessageCreateSchema, MessageEditSchema, ChannelType } from "#harmony/schemas";
+import { handleMessage, postHandleMessage, route } from "#harmony/api";
+import { MessageEditSchema, ChannelType } from "#harmony/schemas";
 
 const router = Router({ mergeParams: true });
 // TODO: message content/embed string length limit
-
-const messageUpload = multer({
-    limits: {
-        fileSize: Config.get().limits.message.maxAttachmentSize,
-        fields: 10,
-        files: 1,
-    },
-    storage: multer.memoryStorage(),
-}); // max upload 50 mb
 
 router.patch(
     "/",

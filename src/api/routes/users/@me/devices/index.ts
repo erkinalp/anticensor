@@ -25,6 +25,8 @@ const router = Router({ mergeParams: true });
 router.post("/", route({ permission: null, requestBody: "RegisterDeviceSchema" }), async (req: Request, res: Response) => {
     const body = req.body as RegisterDeviceSchema;
     res.sendStatus(204);
+    // eslint-disable-next-line
+    body.token;
 });
 
 export default router;

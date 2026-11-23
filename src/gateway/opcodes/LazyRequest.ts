@@ -145,7 +145,6 @@ async function getMembers(guild_id: string, range: [number, number]) {
         members: items.map((x) => ("member" in x ? { ...x.member, settings: undefined } : undefined)).filter((x) => !!x),
     };
 }
-const encoder = new TextEncoder();
 async function subscribeToMemberEvents(this: WebSocket, user_id: string) {
     if (this.events[user_id]) return false; // already subscribed as friend
     if (this.member_events[user_id]) return false; // already subscribed in member list

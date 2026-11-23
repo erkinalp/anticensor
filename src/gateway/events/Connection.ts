@@ -16,7 +16,6 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-/* eslint-disable @typescript-eslint/ban-ts-comment */
 import * as WS from "ws";
 import { genSessionId, WebSocket } from "#harmony/gateway";
 import { Send } from "../util/Send.js";

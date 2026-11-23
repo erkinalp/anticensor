@@ -16,9 +16,9 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { ConnectedAccount, Connection, ConnectionLoader, DiscordApiErrors } from "#harmony/util";
+import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { BattleNetSettings } from "./BattleNetSettings.js";
-import { ConnectedAccountCommonOAuthTokenResponse, ConnectionCallbackSchema } from "#harmony/schemas";
+import { ConnectedAccountCommonOAuthTokenResponse } from "#harmony/schemas";
 
 interface BattleNetConnectionUser {
     sub: string;
