@@ -49,7 +49,10 @@ router.post("/", route({ permission: null }), async (req: Request, res: Response
                 id: mid,
             },
         });
+
         if (m.author_id !== body.application_id) throw new HTTPError("interactions can only go to the author of the message");
+        const permissions = await getPermission(req.user_id, undefined, m.channel_id);
+        permissions.hasThrow("VIEW_CHANNEL");
     } else {
         if (body.message_id) throw new HTTPError("Message ID not allowed for this type of interaction");
     }
