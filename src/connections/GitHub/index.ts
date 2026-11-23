@@ -86,11 +86,7 @@ export default class GitHubConnection extends Connection {
         return (await res.json()) as UserResponse;
     }
 
-    async handleCallback() {
-        return null;
-    }
-
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         if (!code) throw new Error("No code provided");
 

@@ -112,10 +112,7 @@ export default class YoutubeConnection extends Connection {
         return res.json() as Promise<YouTubeConnectionChannelListResult>;
     }
 
-    async handleCallback(): Promise<null> {
-        throw new Error("bad");
-    }
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         if (!code) throw new Error("No code provided");
 

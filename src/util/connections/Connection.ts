@@ -18,7 +18,7 @@
 
 import crypto from "crypto";
 import { ConnectedAccount } from "../entities/index.js";
-import { ConnectedAccountSchema, ConnectionCallbackSchema } from "#harmony/schemas";
+import { ConnectedAccountSchema } from "#harmony/schemas";
 import { Config, DiscordApiErrors } from "../util/index.js";
 
 /**
@@ -51,13 +51,7 @@ export abstract class Connection {
      * Processes the callback
      * @param params Callback arguments
      */
-    abstract handleCallback(params: ConnectionCallbackSchema): Promise<ConnectedAccount | null>;
-
-    /**
-     * Processes the callback
-     * @param params Callback arguments
-     */
-    handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         throw new Error(`This is not used by ${this.id}, you should never see this message`);
     }
 

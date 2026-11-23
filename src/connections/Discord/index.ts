@@ -18,7 +18,7 @@
 
 import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { DiscordSettings } from "./DiscordSettings.js";
-import { ConnectedAccountCommonOAuthTokenResponse, ConnectionCallbackSchema } from "#harmony/schemas";
+import { ConnectedAccountCommonOAuthTokenResponse } from "#harmony/schemas";
 
 interface UserResponse {
     id: string;
@@ -97,11 +97,8 @@ export default class DiscordConnection extends Connection {
             })
         ).json()) as UserResponse;
     }
-    async handleCallback(params: ConnectionCallbackSchema) {
-        return this.handleCallbackGet(params as unknown as Record<string, string>);
-    }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         if (!code) throw new Error("No code provided");
 

@@ -19,7 +19,7 @@
 
 import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { CodebergSettings } from "./CodebergSettings.js";
-import { ConnectionCallbackSchema } from "#harmony/schemas";
+
 
 export default class CodebergConnection extends Connection {
     public readonly id = "codeberg";
@@ -49,7 +49,7 @@ export default class CodebergConnection extends Connection {
         return ""; //this.tokenUrl;
     }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
 
         const body = {
@@ -84,9 +84,5 @@ export default class CodebergConnection extends Connection {
             name: user.login,
             type: this.id,
         });
-    }
-
-    async handleCallback(_: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
-        throw new Error("This is not used by codeberg, you should never see this message");
     }
 }
