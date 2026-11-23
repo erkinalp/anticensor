@@ -26,7 +26,7 @@ export default class CodebergConnection extends Connection {
     public readonly authorizeUrl = "https://codeberg.org/login/oauth/authorize";
     settings: CodebergSettings = new CodebergSettings();
     init(): void {
-        this.icon_url = "https://simpleicons.org/icons/codeberg.svg";
+        this.icon_url = "https://cdn.simpleicons.org/codeberg";
         this.settings = ConnectionLoader.getConnectionConfig<CodebergSettings>(this.id, this.settings);
 
         if (this.settings.enabled && !this.settings.clientSecret) throw new Error(`Invalid settings for connection ${this.id}`);

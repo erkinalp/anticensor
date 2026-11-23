@@ -26,7 +26,7 @@ export default class ItchIOConnection extends Connection {
     public readonly authorizeUrl = "https://itch.io/user/oauth";
     settings: ItchIOSettings = new ItchIOSettings();
     init(): void {
-        this.icon_url = "https://simpleicons.org/icons/itchdotio.svg";
+        this.icon_url = "https://cdn.simpleicons.org/itchdotio";
         this.settings = ConnectionLoader.getConnectionConfig<ItchIOSettings>(this.id, this.settings);
 
         if (this.settings.enabled && !this.settings.clientID) throw new Error(`Invalid settings for connection ${this.id}`);

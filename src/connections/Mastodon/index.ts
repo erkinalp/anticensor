@@ -29,7 +29,7 @@ export default class MastodonConnection extends Connection {
     }
     init(): void {
         this.settings = { enabled: true };
-        this.icon_url = "https://simpleicons.org/icons/mastodon.svg";
+        this.icon_url = "https://cdn.simpleicons.org/mastodon";
     }
     async getApi(user: string) {
         const spl = user.split("@");

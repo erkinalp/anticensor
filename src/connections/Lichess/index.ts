@@ -29,7 +29,7 @@ export default class LichessConnection extends Connection {
     }
     init(): void {
         this.settings = { enabled: true };
-        this.icon_url = "https://simpleicons.org/icons/lichess.svg";
+        this.icon_url = "https://cdn.simpleicons.org/lichess";
     }
 
     async getAuthorizationUrl(userId: string): Promise<string> {
