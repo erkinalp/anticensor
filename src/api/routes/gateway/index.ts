@@ -31,6 +31,7 @@ router.get(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     (req: Request, res: Response) => {
         const { endpointPublic } = Config.get().gateway;

@@ -20,9 +20,8 @@ import { Request, Response, Router } from "express";
 import { route } from "#harmony/api";
 
 const router: Router = Router({ mergeParams: true });
-//TODO stub
+//This shall remain a stub.
 router.get("/", route({ permission: null }), (req: Request, res: Response) => {
-    //TODO
     res.json([]).status(200);
 });
 

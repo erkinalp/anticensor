@@ -45,6 +45,7 @@ router.get(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { guild_id } = req.params as { [key: string]: string };

@@ -18,6 +18,7 @@ router.get(
             404: {},
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { webhook_id, token } = req.params as { [key: string]: string };
@@ -80,6 +81,7 @@ router.post(
                 description: "Send a message to the specified thread within a webhook's channel.",
             },
         },
+        noAuth: true,
         permission: null,
         responses: {
             204: {},
@@ -102,6 +104,7 @@ router.delete(
             },
             404: {},
         },
+        noAuth: true,
         permission: null,
     }),
     async (req: Request, res: Response) => {
@@ -152,6 +155,7 @@ router.patch(
             404: {},
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { webhook_id, token } = req.params as { [key: string]: string };

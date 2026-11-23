@@ -7,7 +7,7 @@
 import "../dist/util/initEnv.js";
 import Path from "path";
 import fs from "fs";
-import walk from "./util/walk";
+import walk from "./util/walk.ts";
 
 const SPACEBAR_SOURCE_DIR = Path.join(__dirname, "..", "src");
 const SPACEBAR_SCRIPTS_DIR = Path.join(__dirname);

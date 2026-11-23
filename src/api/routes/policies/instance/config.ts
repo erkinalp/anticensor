@@ -32,6 +32,7 @@ router.get(
         },
         spacebarOnly: true,
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const general = Config.get();

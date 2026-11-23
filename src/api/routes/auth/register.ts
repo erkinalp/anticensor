@@ -35,6 +35,7 @@ router.post(
             400: { body: "APIErrorOrCaptchaResponse" },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const body = req.body as RegisterSchema;

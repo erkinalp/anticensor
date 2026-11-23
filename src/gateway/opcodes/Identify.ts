@@ -589,7 +589,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
                 user_id: this.user_id,
                 data: {
                     user: user.toPublicUser(),
-                    activities: this.session!.activities,
+                    activities: this.session!.publicActivities,
                     client_status: this.session!.client_status,
                     status: this.session!.getPublicStatus(),
                 },

@@ -421,6 +421,7 @@ router.post(
             404: {},
         },
         permission: null,
+        noAuth: true,
     }),
     executeWebhook,
 );

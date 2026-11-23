@@ -16,18 +16,18 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Activity, Status } from "#harmony/util";
+import { PublicActivity, Status } from "#harmony/util";
 
 export interface SendActivitySchema {
     afk?: boolean;
     status: Status | "unknown";
-    activities?: Activity[];
+    activities?: PublicActivity[];
     since?: number; // unix time (in milliseconds) of when the client went idle, or null if the client is not idle
 }
 
 export interface ActivitySchema {
     afk?: boolean;
     status: Status;
-    activities?: Activity[];
+    activities?: PublicActivity[];
     since?: number; // unix time (in milliseconds) of when the client went idle, or null if the client is not idle
 }

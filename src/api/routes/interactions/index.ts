@@ -51,7 +51,7 @@ router.post("/", route({ permission: null }), async (req: Request, res: Response
         });
         if (m.author_id !== body.application_id) throw new HTTPError("interactions can only go to the author of the message");
     } else {
-        if (!body.message_id) throw new HTTPError("Message ID not allowed for this type of interaction");
+        if (body.message_id) throw new HTTPError("Message ID not allowed for this type of interaction");
     }
 
     const interactionId = Snowflake.generate();

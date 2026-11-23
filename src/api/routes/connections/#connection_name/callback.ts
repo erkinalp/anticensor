@@ -23,7 +23,7 @@ import { ConnectionCallbackSchema } from "#harmony/schemas";
 
 const router = Router({ mergeParams: true });
 
-router.post("/", route({ requestBody: "ConnectionCallbackSchema", permission: null }), async (req: Request, res: Response) => {
+router.post("/", route({ requestBody: "ConnectionCallbackSchema", permission: null, noAuth: true }), async (req: Request, res: Response) => {
     const { connection_name } = req.params as { [key: string]: string };
     const connection = ConnectionStore.connections.get(connection_name);
     if (!connection)
@@ -55,7 +55,7 @@ router.post("/", route({ requestBody: "ConnectionCallbackSchema", permission: nu
 
     res.send(204);
 });
-router.get("/", route({ permission: null }), async (req: Request, res: Response) => {
+router.get("/", route({ permission: null, noAuth: true }), async (req: Request, res: Response) => {
     const { connection_name } = req.params as { [key: string]: string };
     const connection = ConnectionStore.connections.get(connection_name);
     if (!connection)

@@ -93,7 +93,7 @@ export async function Close(this: WebSocket, code: number, reason: Buffer) {
                 user_id: this.user_id,
                 data: {
                     user: user,
-                    activities: session?.activities ?? [],
+                    activities: session?.publicActivities ?? [],
                     client_status: session?.client_status ?? {},
                     status: session?.getPublicStatus?.() ?? session?.status ?? "offline",
                 },

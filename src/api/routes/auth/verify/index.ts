@@ -45,6 +45,7 @@ router.post(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         const { captcha_key, token } = req.body;

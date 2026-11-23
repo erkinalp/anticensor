@@ -30,6 +30,7 @@ router.get(
             },
         },
         permission: null,
+        noAuth: true,
     }),
     async (req: Request, res: Response) => {
         //TODO
