@@ -125,7 +125,7 @@
     "optionalDependencies": {
         "@sendgrid/mail": "^8.1.6",
         "canvas": "^3.2.3",
-        "harmony-s3": "^1.0.0",
+        "harmony-s3": "^1.0.1",
         "mailgun.js": "^12.7.1",
         "node-mailjet": "^6.0.11",
         "nodemailer": "^7.0.13"
