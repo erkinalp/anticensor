@@ -19,7 +19,6 @@
 
 import { Config, ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { SteamSettings } from "./SteamSettings.js";
-import { ConnectionCallbackSchema } from "#harmony/schemas";
 
 interface SteamProfile {
     response: {
@@ -66,7 +65,7 @@ export default class SteamConnection extends Connection {
         return ""; //this.tokenUrl;
     }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state } = params;
         const userId = this.getUserId(state);
         params["openid.mode"] = "check_authentication";
@@ -88,9 +87,5 @@ export default class SteamConnection extends Connection {
             name: steamProfile.personaname,
             type: this.id,
         });
-    }
-
-    async handleCallback(_: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
-        throw new Error("This is not used by steam, you should never see this message");
     }
 }

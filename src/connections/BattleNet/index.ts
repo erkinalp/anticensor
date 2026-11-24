@@ -92,11 +92,8 @@ export default class BattleNetConnection extends Connection {
             })
         ).json() as Promise<BattleNetConnectionUser>;
     }
-    async handleCallback(): Promise<ConnectedAccount | null> {
-        return null;
-    }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         if (!code) throw new Error("No code provided");
 

@@ -18,7 +18,7 @@
 */
 
 import { Config, ConnectedAccount, Connection } from "#harmony/util";
-import { ConnectionCallbackSchema } from "#harmony/schemas";
+
 
 export default class LichessConnection extends Connection {
     public readonly id = "lichess";
@@ -56,7 +56,7 @@ export default class LichessConnection extends Connection {
         return ""; //this.tokenUrl;
     }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         const code_verifier = this.challengeMap.get(state);
 
@@ -102,9 +102,5 @@ export default class LichessConnection extends Connection {
             name: user.username,
             type: this.id,
         });
-    }
-
-    async handleCallback(_: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
-        throw new Error("This is not used by lichess, you should never see this message");
     }
 }
