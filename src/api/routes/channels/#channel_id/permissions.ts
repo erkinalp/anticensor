@@ -56,7 +56,7 @@ router.put(
         } else if (body.type === ChannelPermissionOverwriteType.member) {
             if (!(await Member.count({ where: { id: overwrite_id } }))) throw new HTTPError("user not found", 404);
         } else {
-            //TODO group overrides?
+            body.type satisfies never;
             throw new HTTPError("type not supported", 501);
         }
 
