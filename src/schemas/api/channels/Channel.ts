@@ -36,7 +36,6 @@ export interface ChannelPermissionOverwrite {
 export enum ChannelPermissionOverwriteType {
     role = 0,
     member = 1,
-    group = 2,
 }
 export interface ThreadMetadata {
     archived: boolean;
