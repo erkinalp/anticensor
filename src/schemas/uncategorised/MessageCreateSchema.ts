@@ -41,17 +41,17 @@ export interface MessageCreateSchema {
     channel_id?: string;
     tts?: boolean;
     flags?: number;
-    embeds?: Embed[] | null;
-    embed?: Embed | null;
+    embeds?: Embed[];
+    embed?: Embed;
     // TODO: ^ embed is deprecated in favor of embeds (https://discord.com/developers/docs/resources/channel#message-object)
-    allowed_mentions?: AllowedMentions | null;
-    message_reference?: MessageReference | null;
+    allowed_mentions?: AllowedMentions;
+    message_reference?: MessageReference;
     payload_json?: string;
     file?: { filename: string };
     // TODO: we should create an interface for attachments
     attachments?: (MessageCreateAttachment | MessageCreateCloudAttachment)[];
-    sticker_ids?: string[] | null; // null check: fixes Discord-Go
-    components?: BaseMessageComponents[] | null; // null check: fixes Discord-Go
+    sticker_ids?: string[];
+    components?: BaseMessageComponents[];
     // TODO: Fix TypeScript errors in src\api\util\handlers\Message.ts once this is enabled
     poll?: PollCreationSchema;
     enforce_nonce?: boolean; // For Discord compatibility, it's the default behavior here
