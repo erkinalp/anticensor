@@ -202,11 +202,7 @@ router.post(
     },
     route({
         requestBody: "MessageCreateSchema",
-        stripNulls: {
-            components: true,
-            embeds: true,
-            allowed_mentions: true,
-        },
+        stripNulls: true,
         permission: "VIEW_CHANNEL",
         right: "SEND_MESSAGES",
         responses: {
