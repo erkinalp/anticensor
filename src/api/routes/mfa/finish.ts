@@ -17,7 +17,7 @@
 */
 
 import { route } from "#harmony/api";
-import { BackupCode, generateToken, SecurityKey, User, verifyWebAuthnToken, WebAuthn } from "#harmony/util";
+import { BackupCode, SecurityKey, User, verifyWebAuthnToken, WebAuthn } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { ExpectedAssertionResult } from "fido2-lib";
 import { HTTPError } from "#lambert-server";

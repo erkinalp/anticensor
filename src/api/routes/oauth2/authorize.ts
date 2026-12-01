@@ -49,7 +49,7 @@ router.get(
     }),
     async (req: Request, res: Response) => {
         // const { client_id, scope, response_type, redirect_url } = req.query;
-        const { client_id, scope, response_type, redirect_uri, state } = req.query;
+        const { client_id } = req.query;
         if (!(typeof client_id === "string")) {
             throw FieldErrors({
                 client_id: {
