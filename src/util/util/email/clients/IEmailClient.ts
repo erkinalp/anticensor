@@ -34,7 +34,6 @@ export class BaseEmailClient implements IEmailClient {
     }
     sendMail(email: IEmail): Promise<void> {
         // noinspection JSUnusedLocalSymbols - parameter exists for public API reasons
-        const _ = email;
         throw new Error("Method not implemented.");
     }
 }

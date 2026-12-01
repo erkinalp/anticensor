@@ -626,7 +626,12 @@ export class Channel extends BaseClass {
     }
 
     async getUserPermissions(opts: { user_id?: string; user?: User; member?: Member; guild?: Guild }): Promise<Permissions> {
-        if (this.isDm()) return this.owner_id == (opts.user_id ?? opts.user?.id) ? Permissions.ALL : Permissions.DEFAULT_DM_PERMISSIONS;
+        opts.user_id ??= opts.user?.id;
+        if (this.isDm()) {
+            const isIn = this.recipients?.find((_) => _.user_id === opts.user_id);
+            if (this.recipients && !isIn) return new Permissions(0n);
+            return this.owner_id == (opts.user_id ?? opts.user?.id) ? Permissions.ALL : Permissions.DEFAULT_DM_PERMISSIONS;
+        }
         let guild = opts.guild;
         if (!guild) {
             if (this.guild) guild = this.guild;

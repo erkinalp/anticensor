@@ -19,11 +19,11 @@
 import { route } from "#harmony/api";
 import { ConnectionStore, emitEvent, FieldErrors } from "#harmony/util";
 import { Request, Response, Router } from "express";
-import { ConnectionCallbackSchema } from "#harmony/schemas";
 
 const router = Router({ mergeParams: true });
 
 router.post("/", route({ requestBody: "ConnectionCallbackSchema", permission: null, noAuth: true }), async (req: Request, res: Response) => {
+    /*
     const { connection_name } = req.params as { [key: string]: string };
     const connection = ConnectionStore.connections.get(connection_name);
     if (!connection)
@@ -52,8 +52,9 @@ router.post("/", route({ requestBody: "ConnectionCallbackSchema", permission: nu
             data: { ...connectedAccnt, token_data: undefined },
             user_id: userId,
         });
+    */
 
-    res.send(204);
+    res.send(501);
 });
 router.get("/", route({ permission: null, noAuth: true }), async (req: Request, res: Response) => {
     const { connection_name } = req.params as { [key: string]: string };
@@ -73,9 +74,8 @@ router.get("/", route({ permission: null, noAuth: true }), async (req: Request, 
             },
         });
 
-    const body = req.body as ConnectionCallbackSchema;
     const userId = connection.getUserId(req.query.state as string);
-    const connectedAccnt = await connection.handleCallbackGet(req.query as { [key: string]: string });
+    const connectedAccnt = await connection.handleCallback(req.query as { [key: string]: string });
 
     // whether we should emit a connections update event, only used when a connection doesnt already exist
     if (connectedAccnt)

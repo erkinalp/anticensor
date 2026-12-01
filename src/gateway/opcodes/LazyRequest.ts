@@ -145,7 +145,6 @@ async function getMembers(guild_id: string, range: [number, number]) {
         members: items.map((x) => ("member" in x ? { ...x.member, settings: undefined } : undefined)).filter((x) => !!x),
     };
 }
-const encoder = new TextEncoder();
 async function subscribeToMemberEvents(this: WebSocket, user_id: string) {
     if (this.events[user_id]) return false; // already subscribed as friend
     if (this.member_events[user_id]) return false; // already subscribed in member list
@@ -160,7 +159,7 @@ export async function onLazyRequest(this: WebSocket, { d }: Payload) {
     if (!s?.(d)) throw new Error("bad schema " + JSON.stringify(s?.errors));
 
     // noinspection JSUnusedLocalSymbols - TODO: implement typing/activities subscriptions
-    const { guild_id, typing, channels, activities, members } = d as LazyRequestSchema;
+    const { guild_id, typing: _typing, channels, activities: _activities, members } = d as LazyRequestSchema;
 
     if (members) {
         // Client has requested a PRESENCE_UPDATE for specific member

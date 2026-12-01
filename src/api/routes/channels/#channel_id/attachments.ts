@@ -17,10 +17,10 @@
 */
 
 import { makeUploadURLs, route } from "#harmony/api";
-import { Channel, Config, Permissions } from "#harmony/util";
+import { Channel, Config } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { CloudAttachment } from "#harmony/util";
-import { UploadAttachmentRequestSchema, UploadAttachmentResponseSchema } from "#harmony/schemas";
+import { UploadAttachmentRequestSchema } from "#harmony/schemas";
 
 const router: Router = Router({ mergeParams: true });
 

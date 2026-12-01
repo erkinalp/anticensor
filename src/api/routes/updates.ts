@@ -17,7 +17,6 @@
 */
 
 import { route } from "#harmony/api";
-import { FieldErrors } from "#harmony/util";
 import { Request, Response, Router } from "express";
 
 const router = Router({ mergeParams: true });

@@ -35,7 +35,7 @@ import { CLOSECODES, OPCODES, Send } from "../util/index.js";
 import { WebSocket } from "#harmony/gateway";
 import { Channel as AMQChannel } from "amqplib";
 
-import { ChannelPermissionOverwrite, ChannelType, PublicMember, RelationshipType } from "#harmony/schemas";
+import { ChannelPermissionOverwrite, ChannelType, RelationshipType } from "#harmony/schemas";
 import pkg from "picocolors";
 const { bgRedBright } = pkg;
 

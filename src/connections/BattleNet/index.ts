@@ -16,9 +16,9 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { ConnectedAccount, Connection, ConnectionLoader, DiscordApiErrors } from "#harmony/util";
+import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { BattleNetSettings } from "./BattleNetSettings.js";
-import { ConnectedAccountCommonOAuthTokenResponse, ConnectionCallbackSchema } from "#harmony/schemas";
+import { ConnectedAccountCommonOAuthTokenResponse } from "#harmony/schemas";
 
 interface BattleNetConnectionUser {
     sub: string;
@@ -40,7 +40,7 @@ export default class BattleNetConnection extends Connection {
     settings: BattleNetSettings = new BattleNetSettings();
 
     init(): void {
-        this.icon_url = "https://simpleicons.org/icons/battledotnet.svg";
+        this.icon_url = "https://cdn.simpleicons.org/battledotnet";
         this.settings = ConnectionLoader.getConnectionConfig<BattleNetSettings>(this.id, this.settings);
 
         if (this.settings.enabled && (!this.settings.clientId || !this.settings.clientSecret)) throw new Error(`Invalid settings for connection ${this.id}`);
@@ -92,11 +92,8 @@ export default class BattleNetConnection extends Connection {
             })
         ).json() as Promise<BattleNetConnectionUser>;
     }
-    async handleCallback(): Promise<ConnectedAccount | null> {
-        return null;
-    }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         if (!code) throw new Error("No code provided");
 

@@ -24,7 +24,7 @@ export async function onStreamDelete(this: WebSocket, data: Payload) {
     }
 
     // noinspection JSUnusedLocalSymbols - TODO: what is type here?
-    const { userId, channelId, guildId, type } = parsedKey;
+    const { userId, channelId, guildId, type: _type } = parsedKey;
 
     // when a user selects to stop watching another user stream, this event gets triggered
     // just disconnect user without actually deleting stream

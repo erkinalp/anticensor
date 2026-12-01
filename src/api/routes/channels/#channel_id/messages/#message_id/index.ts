@@ -16,40 +16,14 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import {
-    Attachment,
-    Channel,
-    Message,
-    MessageCreateEvent,
-    MessageDeleteEvent,
-    MessageUpdateEvent,
-    Snowflake,
-    SpacebarApiErrors,
-    emitEvent,
-    getPermission,
-    getRights,
-    uploadFile,
-    NewUrlUserSignatureData,
-    Config,
-} from "#harmony/util";
+import { Channel, Message, MessageDeleteEvent, MessageUpdateEvent, emitEvent, getPermission, getRights } from "#harmony/util";
 import { Request, Response, Router } from "express";
-import { HTTPError } from "#lambert-server";
-import multer from "multer";
 
-import { handleMessage, postHandleMessage, route, uploadFiles } from "#harmony/api";
-import { MessageCreateAttachment, MessageCreateCloudAttachment, MessageCreateSchema, MessageEditSchema, ChannelType } from "#harmony/schemas";
+import { handleMessage, postHandleMessage, route } from "#harmony/api";
+import { MessageEditSchema, ChannelType } from "#harmony/schemas";
 
 const router = Router({ mergeParams: true });
 // TODO: message content/embed string length limit
-
-const messageUpload = multer({
-    limits: {
-        fileSize: Config.get().limits.message.maxAttachmentSize,
-        fields: 10,
-        files: 1,
-    },
-    storage: multer.memoryStorage(),
-}); // max upload 50 mb
 
 router.patch(
     "/",
@@ -115,109 +89,6 @@ router.patch(
 
         // TODO: a DTO?
         return res.json(new_message.toJSON());
-    },
-);
-
-// Backfill message with specific timestamp
-router.put(
-    "/",
-    messageUpload.single("file"),
-    (req, res, next) => {
-        if (req.body.payload_json) {
-            req.body = JSON.parse(req.body.payload_json);
-        }
-
-        next();
-    },
-    route({
-        requestBody: "MessageCreateSchema",
-        permission: "SEND_MESSAGES",
-        right: "SEND_BACKDATED_EVENTS",
-        responses: {
-            200: {
-                body: "Message",
-            },
-            400: {
-                body: "APIErrorResponse",
-            },
-            403: {},
-            404: {},
-        },
-    }),
-    async (req: Request, res: Response) => {
-        const { channel_id, message_id } = req.params as { [key: string]: string };
-        const body = req.body as MessageCreateSchema;
-        const attachments: (MessageCreateAttachment | MessageCreateCloudAttachment)[] = body.attachments ?? [];
-
-        const rights = await getRights(req.user_id);
-        rights.hasThrow("SEND_MESSAGES");
-
-        // regex to check if message contains anything other than numerals ( also no decimals )
-        if (!message_id.match(/^\+?\d+$/)) {
-            throw new HTTPError("Message IDs must be positive integers", 400);
-        }
-
-        const snowflake = Snowflake.deconstruct(message_id);
-        if (Date.now() < snowflake.timestamp) {
-            // message is in the future
-            throw SpacebarApiErrors.CANNOT_BACKFILL_TO_THE_FUTURE;
-        }
-
-        const exists = await Message.findOne({
-            where: { id: message_id, channel_id: channel_id },
-        });
-        if (exists) {
-            throw SpacebarApiErrors.CANNOT_REPLACE_BY_BACKFILL;
-        }
-
-        const channel = await Channel.findOneOrFail({
-            where: { id: channel_id },
-            relations: { recipients: { user: true } },
-        });
-
-        const uploads = await uploadFiles(req.user, channel, (req.files as Express.Multer.File[]) ?? []);
-        attachments.push(...uploads);
-
-        const embeds = body.embeds || [];
-        if (body.embed) embeds.push(body.embed);
-        const message = await handleMessage({
-            ...body,
-            type: 0,
-            pinned: false,
-            author_id: req.user_id,
-            id: message_id,
-            embeds,
-            channel_id: channel_id!,
-            attachments,
-            edited_timestamp: undefined,
-            timestamp: new Date(snowflake.timestamp),
-        });
-
-        //Fix for the client bug
-        delete message.member;
-
-        await message.save();
-        const publicMsg = message.toJSON();
-        await Promise.all([
-            emitEvent({
-                event: "MESSAGE_CREATE",
-                channel_id: channel_id,
-                data: publicMsg,
-            } satisfies MessageCreateEvent),
-            channel.save(),
-        ]);
-
-        // no await as it shouldnt block the message send function and silently catch error
-        postHandleMessage(message).catch((e) => console.error("[Message] post-message handler failed", e));
-
-        return res.json(
-            message.withSignedAttachments(
-                new NewUrlUserSignatureData({
-                    ip: req.ip,
-                    userAgent: req.headers["user-agent"] as string,
-                }),
-            ),
-        );
     },
 );
 

@@ -27,17 +27,7 @@ import { Relationship } from "./Relationship.js";
 import { SecurityKey } from "./SecurityKey.js";
 import { Session } from "./Session.js";
 import { UserSettings } from "./UserSettings.js";
-import {
-    AvatarDecorationData,
-    Collectibles,
-    DisplayNameStyle,
-    PartialUser,
-    PrimaryGuild,
-    PrivateUserProjection,
-    PublicUser,
-    PublicUserProjection,
-    UserPrivate,
-} from "#harmony/schemas";
+import { AvatarDecorationData, Collectibles, DisplayNameStyle, PrimaryGuild, PrivateUserProjection, PublicUser, PublicUserProjection, UserPrivate } from "#harmony/schemas";
 import { ChannelType } from "#harmony/schemas";
 import { JsonNumber } from "../util/Decorators.js";
 import crypto from "crypto";
@@ -96,13 +86,13 @@ export class User extends BaseClass {
     @Column({ select: false })
     nsfw_allowed: boolean = true; // if the user can do age-restricted actions (NSFW channels/guilds/commands) // TODO: depending on age
 
-    @Column()
+    @Column({ default: false })
     mfa_enabled: boolean = false; // if multi factor authentication is enabled
 
     @Column({ default: false })
     webauthn_enabled: boolean = false; // if webauthn multi factor authentication is enabled
 
-    @Column({ nullable: true })
+    @Column({ nullable: true, default: false })
     totp_secret?: string = "";
 
     @Column({ nullable: true, select: false })

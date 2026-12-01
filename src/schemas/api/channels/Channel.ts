@@ -1,6 +1,5 @@
-import { Channel, Guild, Invite, Message, ReadState, Recipient, Tag, ThreadMember, User, VoiceState, Webhook } from "#harmony/util";
+import { Channel, Recipient, Tag, ThreadMember } from "#harmony/util";
 import { HTTPError } from "#lambert-server";
-import { Column, JoinColumn, ManyToOne, OneToMany, RelationId } from "typeorm";
 import { Snowflake } from "../../Identifiers.js";
 import { PartialUser, PublicMember } from "../users/index.js";
 
@@ -37,7 +36,6 @@ export interface ChannelPermissionOverwrite {
 export enum ChannelPermissionOverwriteType {
     role = 0,
     member = 1,
-    group = 2,
 }
 export interface ThreadMetadata {
     archived: boolean;

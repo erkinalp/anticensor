@@ -17,7 +17,7 @@
 */
 
 import { route } from "#harmony/api";
-import { Application, DiscordApiErrors, FieldErrors, User, checkUsername, createAppBotUser, generateToken, handleFile } from "#harmony/util";
+import { Application, DiscordApiErrors, FieldErrors, checkUsername, createAppBotUser, generateToken, handleFile } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { BotModifySchema } from "#harmony/schemas";
 

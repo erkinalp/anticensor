@@ -17,16 +17,16 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Config, ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
+import { ConnectedAccount, Connection, ConnectionLoader } from "#harmony/util";
 import { CodebergSettings } from "./CodebergSettings.js";
-import { ConnectionCallbackSchema } from "#harmony/schemas";
+
 
 export default class CodebergConnection extends Connection {
     public readonly id = "codeberg";
     public readonly authorizeUrl = "https://codeberg.org/login/oauth/authorize";
     settings: CodebergSettings = new CodebergSettings();
     init(): void {
-        this.icon_url = "https://simpleicons.org/icons/codeberg.svg";
+        this.icon_url = "https://cdn.simpleicons.org/codeberg";
         this.settings = ConnectionLoader.getConnectionConfig<CodebergSettings>(this.id, this.settings);
 
         if (this.settings.enabled && !this.settings.clientSecret) throw new Error(`Invalid settings for connection ${this.id}`);
@@ -49,7 +49,7 @@ export default class CodebergConnection extends Connection {
         return ""; //this.tokenUrl;
     }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
 
         const body = {
@@ -84,9 +84,5 @@ export default class CodebergConnection extends Connection {
             name: user.login,
             type: this.id,
         });
-    }
-
-    async handleCallback(_: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
-        throw new Error("This is not used by codeberg, you should never see this message");
     }
 }

@@ -18,7 +18,7 @@
 
 export class GifConfiguration {
     enabled: boolean = true;
-    apiKey?: string = "LIVDSRZULELA";
+    apiKey?: string = "3Z0688EVWYKH";
 }
 export class KlipyGifConfiguration {
     enabled: boolean = true;

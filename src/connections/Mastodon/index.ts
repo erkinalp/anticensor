@@ -18,7 +18,7 @@
 */
 
 import { Config, ConnectedAccount, Connection } from "#harmony/util";
-import { ConnectionCallbackSchema } from "#harmony/schemas";
+
 import { HTTPError } from "#lambert-server";
 import { proxyFetch } from "../../util/util/porxyFetch.js";
 
@@ -29,7 +29,7 @@ export default class MastodonConnection extends Connection {
     }
     init(): void {
         this.settings = { enabled: true };
-        this.icon_url = "https://simpleicons.org/icons/mastodon.svg";
+        this.icon_url = "https://cdn.simpleicons.org/mastodon";
     }
     async getApi(user: string) {
         const spl = user.split("@");
@@ -108,7 +108,7 @@ export default class MastodonConnection extends Connection {
         } else throw new HTTPError("bad reply");
     }
 
-    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
+    async handleCallback(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         const o = this.stateToAPI.get(state);
         if (!o) throw new HTTPError("please no");
@@ -162,9 +162,5 @@ export default class MastodonConnection extends Connection {
             name: handle,
             type: this.id,
         });
-    }
-
-    async handleCallback(_: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
-        throw new Error("This is not used by mastodon, you should never see this message");
     }
 }

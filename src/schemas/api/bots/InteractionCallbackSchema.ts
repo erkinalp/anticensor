@@ -16,9 +16,8 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Message } from "#harmony/util";
 import { InteractionCallbackType } from "./InteractionCallbackType.js";
-import { AllowedMentions, BaseMessageComponents, Embed, MessageComponentType } from "../messages/index.js";
+import { AllowedMentions, BaseMessageComponents, Embed } from "../messages/index.js";
 import { MessageCreateAttachment, MessageCreateCloudAttachment, PollCreationSchema } from "#schemas/uncategorised";
 
 export interface InteractionCallbackSchema {
