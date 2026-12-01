@@ -37,6 +37,7 @@ class OEmbedMatcher {
         return new RegExp(
             this.url
                 .split("*")
+                //@ts-expect-error this exist lol, just not in this version
                 .map((_) => RegExp.escape(_))
                 .join(".+"),
         );
