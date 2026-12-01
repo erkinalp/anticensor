@@ -22,6 +22,7 @@ import { Request, Response, Router } from "express";
 import { HTTPError } from "#lambert-server";
 import { verifyToken } from "node-2fa";
 import { TotpSchema } from "#harmony/schemas";
+import crypto from "crypto";
 const router = Router({ mergeParams: true });
 
 router.post(
@@ -54,7 +55,7 @@ router.post(
 
         const backup = await BackupCode.findOne({
             where: {
-                code: code,
+                code: crypto.hash("SHA256", code),
                 expired: false,
                 consumed: false,
                 user: { id: user.id },

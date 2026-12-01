@@ -25,6 +25,7 @@ import { MFAFinishSchema } from "#harmony/schemas";
 import { verifyToken } from "node-2fa";
 import bcrypt from "bcrypt";
 import { unsafeMakeToken } from "../../../util/util/unsafeMakeToken.js";
+import crypto from "crypto";
 
 const router = Router({ mergeParams: true });
 
@@ -108,7 +109,7 @@ router.post(
             case "backup": {
                 const backup = await BackupCode.findOneOrFail({
                     where: {
-                        code: data,
+                        code: crypto.hash("SHA256", data),
                         expired: false,
                         consumed: false,
                         user_id: user.id,

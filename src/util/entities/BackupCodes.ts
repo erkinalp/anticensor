@@ -34,6 +34,8 @@ export class BackupCode extends BaseClass {
     @ManyToOne(() => User, { onDelete: "CASCADE" })
     user: User;
 
+    rawcode?: string;
+
     @Column()
     code: string;
 
@@ -45,7 +47,7 @@ export class BackupCode extends BaseClass {
     toJSON() {
         return {
             user_id: this.user_id,
-            code: this.code,
+            code: this.rawcode!,
             consumed: this.consumed,
         };
     }
@@ -54,9 +56,11 @@ export class BackupCode extends BaseClass {
 export function generateMfaBackupCodes(user_id: string) {
     const backup_codes: BackupCode[] = [];
     for (let i = 0; i < Config.get().security.mfaBackupCodeCount; i++) {
+        const raw = crypto.randomBytes(4).toString("hex");
         const code = BackupCode.create({
             user: { id: user_id },
-            code: crypto.randomBytes(4).toString("hex"), // 8 characters
+            code: crypto.hash("SHA256", raw), // 8 characters
+            rawcode: raw,
             consumed: false,
             expired: false,
         });

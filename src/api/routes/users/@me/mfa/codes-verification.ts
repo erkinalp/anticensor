@@ -20,6 +20,7 @@ import { route } from "#harmony/api";
 import { BackupCode, DiscordApiErrors, User, generateMfaBackupCodes } from "#harmony/util";
 import { Request, Response, Router } from "express";
 import { CodesVerificationSchema } from "#harmony/schemas";
+import { HTTPError } from "#lambert-server";
 
 const router = Router({ mergeParams: true });
 
@@ -57,14 +58,7 @@ router.post(
             codes = generateMfaBackupCodes(req.user_id);
             await Promise.all(codes.map((x) => x.save()));
         } else {
-            codes = await BackupCode.find({
-                where: {
-                    user: {
-                        id: req.user_id,
-                    },
-                    expired: false,
-                },
-            });
+            throw new HTTPError("You can't recover backup codes lol");
         }
 
         return res.json({
