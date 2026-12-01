@@ -17,7 +17,6 @@
 */
 import { makeEmbedImage } from "./EmbedHandlers.js";
 import { Embed, EmbedType } from "#schemas/api";
-import escape from "regexp.escape";
 import { custom } from "./customOEmbed.js";
 import { proxyFetch } from "../../../util/util/porxyFetch.js";
 function convertUrl(url: string) {
@@ -38,7 +37,7 @@ class OEmbedMatcher {
         return new RegExp(
             this.url
                 .split("*")
-                .map((_) => escape(_))
+                .map((_) => RegExp.escape(_))
                 .join(".+"),
         );
     }
