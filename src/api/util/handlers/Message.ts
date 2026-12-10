@@ -586,6 +586,8 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
 export async function postHandleMessage(message: Message) {
     message.clean_data();
 
+    message.embeds ??= [];
+
     if (message.isWebhook || (await getPermission(message.author_id, message.channel.guild_id, message.channel_id)).has(Permissions.FLAGS.EMBED_LINKS))
         await fillMessageUrlEmbeds(message);
 }
