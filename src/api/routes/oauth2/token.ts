@@ -33,7 +33,7 @@ router.post(
         authentication: "never",
     }),
     async (req: Request, res: Response) => {
-        const params = { ...(req.body ?? {}), ...(req.query ?? {}) } as Record<string, string>;
+        const params = (req.body ?? {}) as Record<string, string>;
         const { client_id, client_secret, grant_type, code, redirect_uri, refresh_token } = params;
         if (!grant_type) throw new HTTPError("missing required params", 400);
 
