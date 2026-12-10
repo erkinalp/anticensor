@@ -148,6 +148,8 @@ export function route(opts: RouteOptions): (req: Request, res: Response, next: N
         if (opts.deprecated) res.set("x-sb-deprecated", "true");
         if (opts.authentication === "required" && !req.isAuthenticated) throw DiscordApiErrors.UNAUTHORIZED;
 
+        if (req.oauth && !opts.oauth) throw DiscordApiErrors.MISSING_REQUIRED_OAUTH2_SCOPE;
+
         if (opts.oauth) {
             if (req.oauth) {
                 if (!req.oauth.hasGrants(opts.oauth.scopes)) throw DiscordApiErrors.MISSING_REQUIRED_OAUTH2_SCOPE;
