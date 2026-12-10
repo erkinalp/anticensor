@@ -30,10 +30,12 @@ export interface ApplicationModifySchema {
     bot_public?: boolean;
     bot_require_code_grant?: boolean;
     flags?: number;
+    redirect_uris?: string[];
     custom_install_url?: string;
     guild_id?: string;
     /*install_params?: { TODO: Validation
 		scopes: string[];
 		permissions: string;
 	};*/
+    private_channel_obfuscation_enabled?: boolean;
 }

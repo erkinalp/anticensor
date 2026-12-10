@@ -20,7 +20,23 @@ import { HTTPError } from "lambert-server/HTTPError";
 import { Equal, In, Or } from "typeorm";
 // noinspection ES6PreferShortImport -- Causes a circular reference...
 import { fillMessageUrlEmbeds } from "../utility/EmbedHandlers";
-import { getDatabase, Application, Attachment, Channel, CloudAttachment, Guild, Member, Message, ReadState, Role, Session, Sticker, User, Webhook } from "@spacebar/database";
+import {
+    getDatabase,
+    Application,
+    Attachment,
+    Channel,
+    CloudAttachment,
+    Device,
+    Guild,
+    Member,
+    Message,
+    ReadState,
+    Role,
+    Session,
+    Sticker,
+    User,
+    Webhook,
+} from "@spacebar/database";
 import { mathLogBase, arrayDistributeSequentially, Stopwatch, Random } from "@spacebar/extensions";
 import {
     Config,
@@ -194,6 +210,7 @@ async function processMedia(media: UnfurledMediaItem, messageId: string, batchId
             });
     }
 }
+
 export function handleComps(components: BaseMessageComponents[], flags: number) {
     const conf = Config.get();
     const mediaGalleryLimit = conf.components.mediaGalleryLimit ?? 10;
@@ -287,6 +304,7 @@ export function handleComps(components: BaseMessageComponents[], flags: number) 
         (await Promise.all(medias.map((m, index) => processMedia(m, messageId, batchId, user, channel, index + "")))).forEach((_) => _?.());
     };
 }
+
 export async function handleMessage(opts: MessageOptions): Promise<Message> {
     const conf = Config.get();
     const handle = opts.components ? handleComps(opts.components, opts.flags || 0) : undefined;
@@ -303,7 +321,7 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
     if (limit) {
         const lastMsgTime = (await Message.findOne({ where: { channel_id: channel.id, author_id: opts.author_id }, select: { timestamp: true }, order: { timestamp: "DESC" } }))
             ?.timestamp;
-        if (lastMsgTime && Date.now() - limit * 1000 < +lastMsgTime) {
+        if (lastMsgTime && Date.now() - limit * 1000 < +lastMsgTime && !opts.edited_timestamp) {
             permission = await getPermission(opts.author_id, channel.guild_id, channel);
             //FIXME MANAGE_MESSAGES and MANAGE_CHANNELS will need to be removed once they're gone as checks
             if (!permission.has("MANAGE_MESSAGES") && !permission.has("MANAGE_CHANNELS") && !permission.has("BYPASS_SLOWMODE")) {
@@ -317,7 +335,7 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
     const message = Message.create({
         ...opts,
         message_reference: opts.message_reference ?? undefined,
-        poll: opts.poll,
+        poll: opts.poll ?? undefined,
         sticker_items: stickers,
         guild_id: channel.guild_id,
         channel_id: opts.channel_id,
@@ -554,6 +572,9 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
             author!.icon_url = authorAttachment.toJSON().url;
             author!.proxy_icon_url = authorAttachment.toJSON().proxy_url;
         }
+
+        // we need to handle false-y values (empty string) here, so cant use ??=
+        embed.type ||= EmbedType.rich;
     }
     message.attachments = message.attachments?.filter((_, index) => !attachmentsToRemove.has(index));
 
@@ -562,15 +583,10 @@ export async function handleMessage(opts: MessageOptions): Promise<Message> {
     return message;
 }
 
-// TODO: cache link result in db
 export async function postHandleMessage(message: Message) {
     message.clean_data();
 
     message.embeds ??= [];
-    message.embeds.forEach((embed) => {
-        // we need to handle false-y values (empty string) here, so cant use ??=
-        embed.type ||= EmbedType.rich;
-    });
 
     if (message.isWebhook || (await getPermission(message.author_id, message.channel.guild_id, message.channel_id)).has(Permissions.FLAGS.EMBED_LINKS))
         await fillMessageUrlEmbeds(message);
@@ -775,25 +791,21 @@ async function handleMessageMentionsAsync(message: Message) {
                 mention_roles: true,
             },
         });
+
         if (referencedMessage && referencedMessage.author_id !== message.author_id) {
-            message.mentions.push(
-                // @ts-expect-error it does not like the .toPublicUser() lol
-                (await User.findOne({ where: { id: referencedMessage.author_id } }))!.toPublicUser(),
-            );
+            const user = await User.findOne({ where: { id: referencedMessage.author_id } });
+            if (user) message.mentions.push(user);
         }
 
         if (message.embeds[0]?.type === EmbedType.poll_result) {
-            message.mentions.push(
-                // @ts-expect-error it does not like the .toPublicUser() lol
-                (await User.findOne({ where: { id: message.author_id } }))!.toPublicUser(),
-            );
+            const user = await User.findOne({ where: { id: message.author_id } });
+            if (user) message.mentions.push(user);
         }
 
         if (message.message_reference.type === MessageReferenceType.FORWARD) {
             message.type = MessageType.DEFAULT;
 
             if (message.referenced_message) {
-                // TODO: mention_roles and mentions arrays - not needed it seems, but discord still returns that
                 message.message_snapshots = [message.referenced_message.toSnapshot()];
             }
         }
@@ -861,14 +873,12 @@ async function handleMessageMentionsAsync(message: Message) {
         }
     };
 
-    if ((message.flags & (1 << 6)) !== 0) {
+    if ((message.flags & Number(MessageFlags.FLAGS.EPHEMERAL)) !== 0) {
         // ephemeral messages
         const id = message.interaction_metadata?.user_id;
         if (id) {
             let pinged = mention_everyone || channel.type === ChannelType.DM || channel.type === ChannelType.GROUP_DM;
             if (!pinged) pinged = !!message.mentions.find((user) => user.id === id);
-            // TODO: can we somehow rewrite this into an In(...) query?
-            if (!pinged) pinged = !!(await Member.find({ where: { id, roles: Or(...message.mention_roles.map(({ id }) => Equal(id))) } }));
             if (pinged) {
                 //stuff
             }
@@ -917,6 +927,18 @@ async function handleMessageMentionsAsync(message: Message) {
             await repository.increment({ user_id: In(Array.from(users.values())), channel_id: channel.id, read_state_type: ReadStateType.CHANNEL }, "mention_count", 1);
             trace.calls.push("updateMentionedUserReadStates", { micros: sw.getElapsedAndReset().totalMicroseconds });
         }
+    }
+
+    if ((channel.type === ChannelType.DM || channel.type === ChannelType.GROUP_DM) && (message.flags & Number(MessageFlags.FLAGS.EPHEMERAL)) === 0) {
+        const notificationMessage = Device.tranformMessage(message);
+        const recipientIds = (channel.recipients ?? []).map((recipient) => recipient.user_id).filter((user_id) => user_id !== message.author_id);
+        void Device.push(
+            {
+                type: "MESSAGE_CREATE",
+                ...notificationMessage,
+            },
+            recipientIds,
+        ).catch((e) => console.error("[Message] Push notification dispatch failed", e));
     }
 
     trace.micros = totalSw.elapsed().totalMicroseconds;

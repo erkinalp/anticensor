@@ -46,7 +46,7 @@ export abstract class Connection {
      * @param userId the user id to generate the url for
      * @returns the authorization url
      */
-    abstract getAuthorizationUrl(userId: string): string | Promise<string>;
+    abstract getAuthorizationUrl(userId: string, params?: Record<string, string>): string | Promise<string>;
 
     /**
      * Returns the redirect_uri for a connection type

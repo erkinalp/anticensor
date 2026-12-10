@@ -62,11 +62,16 @@ export async function loadOrGenerateKeypair() {
     return (cachedKeypair = { privateKey, publicKey, fingerprint });
 }
 
-export async function unsafeMakeToken(id: string, session_id: string, intents = 0): Promise<string | undefined> {
+export async function unsafeMakeToken(id: string, session_id: string | undefined, intents = 0): Promise<string | undefined> {
     const keyPair = await loadOrGenerateKeypair();
     const iat = Math.floor(Date.now() / 1000);
-    return new Promise((res, rej) => {
-        const payload = { id, iat, kid: keyPair.fingerprint, ver: CurrentTokenFormatVersion, did: session_id, intents } as UserTokenData["decoded"];
+    const payload = { id, iat, kid: keyPair.fingerprint, ver: CurrentTokenFormatVersion, did: session_id, intents } as UserTokenData["decoded"];
+    return makeJWTToken(payload);
+}
+
+export async function makeJWTToken(payload: string | Buffer | object) {
+    const keyPair = await loadOrGenerateKeypair();
+    return new Promise<string | undefined>((res, rej) => {
         jwt.sign(
             payload,
             keyPair.privateKey,

@@ -22,7 +22,7 @@ import { MoreThan } from "typeorm";
 import { handleMessage, postHandleMessage } from "./Message";
 import { Attachment, Channel, Message, Webhook } from "@spacebar/database";
 import { Config, DiscordApiErrors, emitEvent, FieldErrors, MessageCreateEvent, Snowflake, uploadFile, ValidateName } from "@spacebar/util";
-import { WebhookExecuteSchema } from "@spacebar/schemas";
+import { MessageCreateAttachment, MessageCreateCloudAttachment, WebhookExecuteSchema } from "@spacebar/schemas";
 
 export async function executeWebhook(req: Request, res: Response): Promise<void> {
     const body = req.body as WebhookExecuteSchema;
@@ -56,7 +56,7 @@ export async function executeWebhook(req: Request, res: Response): Promise<void>
         res.status(204).send();
     }
 
-    const attachments: Attachment[] = [];
+    const attachments: (Attachment | MessageCreateAttachment | MessageCreateCloudAttachment)[] = body.attachments ?? [];
 
     if (!webhook.channel.isWritable()) {
         if (wait) {

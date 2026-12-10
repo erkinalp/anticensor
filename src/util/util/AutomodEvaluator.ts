@@ -106,7 +106,7 @@ export class AutomodEvaluator {
             return { triggered: false, actions: [] };
         }
 
-        const metadata = rule.trigger_metadata as Record<string, unknown>;
+        const metadata = rule.trigger_metadata as unknown as Record<string, unknown>;
         const content = context.content.toLowerCase();
 
         if (metadata.allow_list) {
@@ -202,7 +202,7 @@ export class AutomodEvaluator {
     private static evaluateMentionSpamRule(rule: AutomodRule, context: AutomodEvaluationContext): AutomodEvaluationResult {
         if (!context.content) return { triggered: false, actions: [] };
 
-        const metadata = rule.trigger_metadata as Record<string, unknown>;
+        const metadata = rule.trigger_metadata as unknown as Record<string, unknown>;
         const mentionLimit = (metadata.mention_total_limit as number) || 5;
 
         const userMentions = (context.content.match(/<@!?\d+>/g) || []).length;

@@ -67,10 +67,10 @@ export class CDNServer extends Server {
 
         this.app.disable("x-powered-by");
 
-        this.app.use(Authentication);
-        this.app.use(ErrorHandler);
         this.app.use(CORS);
+        this.app.use(Authentication);
         this.app.use(BodyParser({ inflate: true, limit: "10mb" }));
+        this.app.use(ErrorHandler);
 
         await registerRoutes(this, path.join(__dirname, "routes/"));
 
@@ -81,22 +81,24 @@ export class CDNServer extends Server {
         if (process.env.LOG_ROUTES !== "false") console.log("[Server] Route /guilds/:guild_id/users/:user_id/banners registered");
 
         await super.start();
+        this.http.keepAliveTimeout = 10000; // can't be in configuration section because super.starts initialises it...
         await SystemdLifecycle.setStatus(`Listening on ${this.options.host}:${this.options.port}...`);
         await ProcessLifecycle.Ready();
     }
 
     async migrateAttachments() {
-        if (await storage.exists(".mig_complete.attachments1")) return;
-        for await (const attachment of await Attachment.createQueryBuilder("attachments").where("message_id is not null").select().stream()) {
-            const oldPath = `attachments/${attachment.attachments_channel_id}/${attachment.attachments_id}/${attachment.attachments_filename}`;
-            const newPath = `attachments/${attachment.attachments_channel_id}/${attachment.attachments_message_id}/${attachment.attachments_filename}`;
-            if (!(await storage.exists(oldPath))) {
-                console.log(`[CDN/Attachments] Attachment migration: could not find old path, skipping migration: ` + oldPath);
-                continue;
-            }
-            await storage.move(oldPath, newPath);
-        }
-        await storage.set(".mig_complete.attachments1", Buffer.from([1]));
+        // TODO: reintroduce once we figure out what to do with pg-native
+        // if (await storage.exists(".mig_complete.attachments1")) return;
+        // for await (const attachment of await Attachment.createQueryBuilder("attachments").where("message_id is not null").select().stream()) {
+        //     const oldPath = `attachments/${attachment.attachments_channel_id}/${attachment.attachments_id}/${attachment.attachments_filename}`;
+        //     const newPath = `attachments/${attachment.attachments_channel_id}/${attachment.attachments_message_id}/${attachment.attachments_filename}`;
+        //     if (!(await storage.exists(oldPath))) {
+        //         console.log(`[CDN/Attachments] Attachment migration: could not find old path, skipping migration: ` + oldPath);
+        //         continue;
+        //     }
+        //     await storage.move(oldPath, newPath);
+        // }
+        // await storage.set(".mig_complete.attachments1", Buffer.from([1]));
     }
 
     async stop() {

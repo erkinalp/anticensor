@@ -1,22 +1,23 @@
-import { FieldErrors, Snowflake } from "@spacebar/util";
-import { ApplicationCommandCreateSchema, ApplicationCommandSchema } from "@spacebar/schemas";
+import { Config, FieldErrors, Snowflake } from "@spacebar/util";
+import { ApplicationCommandCreateSchema } from "@spacebar/schemas";
+import type { ApplicationCommand } from "@spacebar/database";
 
-export function checkCommand(command: ApplicationCommandCreateSchema, appId: string) {
+export function checkCommand(command: ApplicationCommandCreateSchema, appId: string): Partial<ApplicationCommand> {
     if (!command.type) {
         command.type = 1;
     }
 
-    if (command.name.trim().length < 1 || command.name.trim().length > 32) {
-        // TODO: configurable?
+    const maxNameLength = Config.get().limits.application.commandLimits.maxNameLength;
+    if (command.name.trim().length < 1 || command.name.trim().length > maxNameLength) {
         throw FieldErrors({
             name: {
                 code: "BASE_TYPE_BAD_LENGTH",
-                message: `Must be between 1 and 32 in length.`,
+                message: `Must be between 1 and ${maxNameLength} in length.`,
             },
         });
     }
 
-    const commandForDb: ApplicationCommandSchema = {
+    const commandForDb: Partial<ApplicationCommand> = {
         application_id: appId,
         name: command.name.trim(),
         name_localizations: command.name_localizations,

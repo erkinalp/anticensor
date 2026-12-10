@@ -43,3 +43,5 @@ temp/
 
 # Testing
 scripts/test_config.json
+vapid.key
+vapid.key.pub

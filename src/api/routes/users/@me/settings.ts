@@ -79,12 +79,32 @@ router.patch(
 
         await user.settings.save();
         await user.save();
-        if (body.status) {
+        if (body.status || body.custom_status !== undefined) {
             const [session] = (await Session.find({
                 where: { user_id: user.id },
             })) as [Session | undefined];
             if (session) {
-                session.status = body.status;
+                if (body.status) session.status = body.status;
+                if (body.custom_status !== undefined) {
+                    session.activities = session.activities.filter((activity) => activity.id !== "custom");
+                    if (body.custom_status) {
+                        session.activities.push({
+                            id: "custom",
+                            name: "Custom Status",
+                            type: 4,
+                            created_at: Date.now(),
+                            state: body.custom_status.text,
+                            expires: body.custom_status.expires_at,
+                            emoji: body.custom_status.emoji_name
+                                ? {
+                                      name: body.custom_status.emoji_name,
+                                      id: body.custom_status.emoji_id,
+                                      animated: false,
+                                  }
+                                : undefined,
+                        });
+                    }
+                }
 
                 await Promise.all([
                     emitEvent({
@@ -92,7 +112,7 @@ router.patch(
                         user_id: user.id,
                         data: {
                             user: user.toPublicUser(),
-                            activities: session.activities,
+                            activities: session.publicActivities,
                             client_status: session?.client_status,
                             status: session.getPublicStatus(),
                         },

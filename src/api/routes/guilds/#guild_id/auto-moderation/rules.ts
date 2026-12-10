@@ -20,17 +20,17 @@ import { Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { User, AutomodRule } from "@spacebar/database";
-import { AutomodRuleSchema } from "@spacebar/schemas";
+import { AutomodRuleModifySchema, AutomodRuleSchema } from "@spacebar/schemas";
 
 const router: Router = Router({ mergeParams: true });
 
 router.get(
     "/",
     route({
-        permission: ["MANAGE_GUILD"],
+        permission: "MANAGE_GUILD",
         responses: {
             200: {
-                body: "AutomodRuleSchemaWithId[]",
+                body: "AutomodRuleResponseArray",
             },
             403: {
                 body: "APIErrorResponse",
@@ -47,11 +47,11 @@ router.get(
 router.post(
     "/",
     route({
-        // requestBody: "AutomodRuleSchema",
-        permission: ["MANAGE_GUILD"],
+        requestBody: "AutomodRuleSchema",
+        permission: "MANAGE_GUILD",
         responses: {
             200: {
-                body: "AutomodRuleSchemaWithId",
+                body: "AutomodRuleResponse",
             },
             400: {
                 body: "APIErrorResponse",
@@ -63,24 +63,26 @@ router.post(
     }),
     async (req: Request, res: Response) => {
         const { guild_id } = req.params as { [key: string]: string };
-        if (req.user_id !== req.body.creator_id) throw new HTTPError("You can't create a rule for someone else", 403);
 
-        if (guild_id !== req.body.guild_id) throw new HTTPError("You can't create a rule for another guild", 403);
-
-        if (req.body.id) {
-            throw new HTTPError("You can't specify an ID for a new rule", 400);
-        }
+        if ("id" in req.body) throw new HTTPError("You can't specify an ID for a new rule", 400);
+        if ("user_id" in req.body && req.user_id !== req.body.creator_id) throw new HTTPError("You can't create a rule for someone else", 403);
+        if ("guild_id" in req.body && guild_id !== req.body.guild_id) throw new HTTPError("You can't create a rule for another guild", 403);
 
         const data = req.body as AutomodRuleSchema;
 
         const created = AutomodRule.create({
-            creator: await User.findOneOrFail({
-                where: { id: data.creator_id },
-            }),
+            ...{ enabled: false, exempt_roles: [], exempt_channels: [] },
             ...data,
+            creator: await User.findOneOrFail({
+                where: { id: req.user_id },
+            }),
+            guild_id: req.params.guild_id as string,
         });
 
+        created.position = await AutomodRule.count({ where: { guild_id } });
+
         const savedRule = await AutomodRule.save(created);
+        console.log(savedRule);
         return res.json(savedRule);
     },
 );
@@ -88,11 +90,11 @@ router.post(
 router.patch(
     "/:rule_id",
     route({
-        // requestBody: "AutomodRuleSchema
-        permission: ["MANAGE_GUILD"],
+        requestBody: "AutomodRuleModifySchema",
+        permission: "MANAGE_GUILD",
         responses: {
             200: {
-                body: "AutomodRuleSchemaWithId",
+                body: "AutomodRuleResponse",
             },
             400: {
                 body: "APIErrorResponse",
@@ -104,13 +106,18 @@ router.patch(
     }),
     async (req: Request, res: Response) => {
         const { rule_id } = req.params as { [key: string]: string };
-        const rule = await AutomodRule.findOneOrFail({
-            where: { id: rule_id },
+        const rule = await AutomodRule.findOne({
+            where: { id: rule_id, guild_id: req.params.guild_id as string },
         });
+        if (!rule) throw new HTTPError("Automod rule not found", 404);
 
-        const data = req.body as AutomodRuleSchema;
+        if ("id" in req.body) throw new HTTPError("You can't specify an ID for a rule", 400);
+        if ("user_id" in req.body && req.user_id !== req.body.creator_id) throw new HTTPError("You can't modify a rule for someone else", 403);
+        if ("guild_id" in req.body && req.params.guild_id !== req.body.guild_id) throw new HTTPError("You can't modify a rule for another guild", 403);
 
-        AutomodRule.merge(rule, data);
+        const data = req.body as AutomodRuleModifySchema;
+
+        AutomodRule.merge<AutomodRule>(rule, data);
         const savedRule = await AutomodRule.save(rule);
         return res.json(savedRule);
     },
@@ -119,7 +126,7 @@ router.patch(
 router.delete(
     "/:rule_id",
     route({
-        permission: ["MANAGE_GUILD"],
+        permission: "MANAGE_GUILD",
         responses: {
             204: {},
             403: {
@@ -132,6 +139,10 @@ router.delete(
     }),
     async (req: Request, res: Response) => {
         const { rule_id } = req.params as { [key: string]: string };
+        const rule = await AutomodRule.findOne({
+            where: { id: rule_id, guild_id: req.params.guild_id as string },
+        });
+        if (!rule) throw new HTTPError("Automod rule not found", 404);
         await AutomodRule.delete({ id: rule_id });
         return res.status(204).send();
     },

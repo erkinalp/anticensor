@@ -21,7 +21,7 @@ import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, Primary
 import { DateBuilder, TimeSpan, Random } from "@spacebar/extensions";
 import { ClientStatus, PrivateStatus } from "@spacebar/schemas";
 import { IpDataClient } from "@spacebar/util/util/networking";
-import { Activity, GatewaySession, GatewaySessionClientInfo } from "../../util/interfaces";
+import { Activity, GatewaySession, GatewaySessionClientInfo, PublicActivity } from "../../util/interfaces";
 import { User } from "./User";
 import { BaseClassWithoutId } from "./BaseClass";
 
@@ -45,6 +45,13 @@ export class Session extends BaseClassWithoutId {
 
     @Column({ type: "jsonb", default: "[]" })
     activities: Activity[];
+
+    get publicActivities(): PublicActivity[] {
+        const now = Date.now();
+        return this.activities
+            .filter((activity) => !activity.expires || activity.expires > now)
+            .map(({ expires: _expires, ...activity }) => ({ ...activity, session_id: this.session_id }));
+    }
 
     @Column({ type: "jsonb" })
     client_info: {
@@ -130,8 +137,8 @@ export class Session extends BaseClassWithoutId {
                 version: this.client_info?.version ?? 0,
             } as GatewaySessionClientInfo,
             status: this.status,
-            activities: hasPrivateActivities ? [] : this.activities,
-            hidden_activities: hasPrivateActivities ? this.activities : [],
+            activities: hasPrivateActivities ? [] : this.publicActivities,
+            hidden_activities: hasPrivateActivities ? this.publicActivities : [],
             active: TimeSpan.fromDates(this.last_seen?.getTime() ?? 0, new Date().getTime()).totalMillis < inactiveTreshold,
         };
     }

@@ -20,10 +20,9 @@ import murmur from "murmurhash-js/murmurhash3_gc";
 import { getDatabase, Member, Role, Session, User, Channel } from "@spacebar/database";
 import { arrayPartition, Stopwatch } from "@spacebar/extensions";
 import { WebSocket, Payload, handlePresenceUpdate, OPCODES, Send, handleOffloadedGatewayRequest } from "@spacebar/gateway";
-import { LazyRequestSchema } from "@spacebar/schemas";
+import { getInvalidSchemaValues, IdentifySchema, LazyRequestSchema, validateSchema } from "@spacebar/schemas";
 import { getPermission, listenEvent, Presence, Permissions, getMostRelevantSession, Config } from "@spacebar/util";
 import { check } from "./instanceOf";
-import { start } from "node:repl";
 
 // TODO: only show roles/members that have access to this channel
 // TODO: config: to list all members (even those who are offline) sorted by role, or just those who are online
@@ -34,24 +33,47 @@ async function getMembers(guild_id: string, range: [number, number]) {
         throw new Error("range is not a valid array");
     }
 
+    const offset = Number(range[0]) || 0;
+    const count = Number(range[1]) >= offset ? Number(range[1]) - offset + 1 : 100;
+
     let members: Member[] = [];
     try {
-        members =
-            (await getDatabase()
-                ?.getRepository(Member)
+        const repo = getDatabase()?.getRepository(Member);
+        if (repo) {
+            // page over members not joined rows because joining roles and sessions gives one row per role session
+            const page: { index: string | number }[] = await repo
                 .createQueryBuilder("member")
+                .select("member.index", "index")
+                .leftJoin("member.roles", "role")
+                .leftJoin("member.user", "user")
+                .leftJoin("user.sessions", "session")
                 .where("member.guild_id = :guild_id", { guild_id })
-                .leftJoinAndSelect("member.roles", "role")
-                .leftJoinAndSelect("member.user", "user")
-                .leftJoinAndSelect("user.sessions", "session")
-                .addSelect("user.settings")
-                .addSelect("CASE WHEN session.status IS NULL OR session.status = 'offline' OR session.status = 'invisible' THEN 0 ELSE 1 END", "_status")
+                .groupBy("member.index")
+                .addGroupBy("user.username")
+                .addSelect("MAX(CASE WHEN session.status IS NULL OR session.status = 'offline' OR session.status = 'invisible' THEN 0 ELSE 1 END)", "_status")
+                .addSelect("MAX(role.position)", "_position")
                 .orderBy("_status", "DESC")
-                .addOrderBy("role.position", "DESC")
+                .addOrderBy("_position", "DESC")
                 .addOrderBy("user.username", "ASC")
-                .offset(Number(range[0]) || 0)
-                .limit(Number(range[1]) || 100)
-                .getMany()) ?? [];
+                .offset(offset)
+                .limit(count)
+                .getRawMany();
+
+            const indexes = page.map((row) => String(row.index));
+            if (indexes.length) {
+                const loaded = await repo
+                    .createQueryBuilder("member")
+                    .leftJoinAndSelect("member.roles", "role")
+                    .leftJoinAndSelect("member.user", "user")
+                    .leftJoinAndSelect("user.sessions", "session")
+                    .addSelect("user.settings")
+                    .where("member.index IN (:...indexes)", { indexes })
+                    .getMany();
+
+                const byIndex = new Map(loaded.map((member) => [String(member.index), member]));
+                members = indexes.map((index) => byIndex.get(index)).filter((member): member is Member => !!member);
+            }
+        }
     } catch (e) {
         console.error(`LazyRequest`, e);
     }
@@ -74,7 +96,7 @@ async function getMembers(guild_id: string, range: [number, number]) {
                 .flat()
                 .map((role) => [role.id, role] as [string, Role]),
         ).values(),
-    ];
+    ].sort((a, b) => b.position - a.position); // members land in their highest role's group
     member_roles.push(
         member_roles.splice(
             member_roles.findIndex((x) => x.id === x.guild_id),
@@ -105,7 +127,7 @@ async function getMembers(guild_id: string, range: [number, number]) {
                     roles,
                     user: member.user.toPublicUser(),
                     presence: {
-                        activities: session?.activities || [],
+                        activities: session?.publicActivities || [],
                         user: { id: member.user.id },
                         client_status: session?.client_status,
                         status: session?.getPublicStatus() || "offline",
@@ -147,14 +169,28 @@ async function getMembers(guild_id: string, range: [number, number]) {
 async function subscribeToMemberEvents(this: WebSocket, user_id: string) {
     if (this.events[user_id]) return false; // already subscribed as friend
     if (this.member_events[user_id]) return false; // already subscribed in member list
-    this.member_events[user_id] = await listenEvent(user_id, handlePresenceUpdate.bind(this), this.listen_options);
+    this.internEvent(this.member_events, user_id, await listenEvent(user_id, handlePresenceUpdate.bind(this), this.listen_options));
     return true;
 }
 
 export async function onLazyRequest(this: WebSocket, { d }: Payload) {
     const sw = Stopwatch.startNew();
-    // TODO: check data
-    check.call(this, LazyRequestSchema, d);
+
+    // TODO: check data - 2026/10/16 is this still relevant?
+    // Check payload matches schema
+    try {
+        d = validateSchema<LazyRequestSchema>("LazyRequestSchema", d);
+    } catch (e) {
+        console.error("AJV validation of LazyRequest schema failed:", e);
+        console.error("Provided values:");
+        if (Array.isArray(e))
+            for (const invalidSchemaValue of getInvalidSchemaValues(d, e)) {
+                console.error(`${invalidSchemaValue.instancePath}:`, invalidSchemaValue.value);
+            }
+
+        check.call(this, LazyRequestSchema, d);
+    }
+
     // noinspection JSUnusedLocalSymbols - TODO: implement typing/activities subscriptions
     const { guild_id, typing, channels, activities, members } = d as LazyRequestSchema;
 
@@ -187,9 +223,10 @@ export async function onLazyRequest(this: WebSocket, { d }: Payload) {
                     t: "PRESENCE_UPDATE",
                     d: {
                         user: user,
-                        activities: session?.activities || [],
+                        activities: session?.publicActivities || [],
                         client_status: session?.client_status,
                         status: session?.getPublicStatus() || "offline",
+                        guild_id,
                     } as Presence,
                 });
             }),

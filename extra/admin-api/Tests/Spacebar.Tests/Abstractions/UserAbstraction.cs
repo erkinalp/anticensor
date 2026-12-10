@@ -45,7 +45,7 @@ public class UserAbstraction(Config _config, SpacebarClientProviderService _clie
         // then act as a user that is not a member of their shared guilds.
         await _sharedUserLock.WaitAsync();
         try {
-            return _authenticatedSpacebarClient ??= await GetFreshUser();
+            return _authenticatedSpacebarClient ??= await GetFreshUser(true);
         }
         finally {
             _sharedUserLock.Release();

@@ -20,7 +20,7 @@ import net, { Socket } from "node:net";
 import fs, { FSWatcher } from "node:fs";
 import path from "node:path";
 import { red } from "picocolors";
-import { Gauge } from "prom-client";
+import { Gauge } from "@prometheus-io/client";
 import { sleep, Stopwatch } from "@spacebar/extensions";
 import { Event } from "@spacebar/util";
 import { Monitoring } from "../../../monitoring/Monitoring";
@@ -28,7 +28,7 @@ import { ProcessLifecycle } from "../../ProcessLifecycle";
 import { BaseEventWriter } from "./BaseEventWriter";
 
 export class UnixSocketWriter extends BaseEventWriter {
-    private static openConnectionsMetric: Gauge;
+    private static openConnectionsMetric: Gauge<"path">;
 
     socketPath: string;
     clients: { [key: string]: Socket } = {};
@@ -37,7 +37,7 @@ export class UnixSocketWriter extends BaseEventWriter {
     broadcastLock: Promise<void> = Promise.resolve();
     replayLock: Promise<void> = Promise.resolve();
     isInitializing = true;
-    openConnectionsMetric: Gauge.Internal<string>;
+    openConnectionsMetric: Gauge.Internal<"path">;
 
     constructor(socketPath: string) {
         super();
@@ -45,7 +45,7 @@ export class UnixSocketWriter extends BaseEventWriter {
 
         UnixSocketWriter.openConnectionsMetric = Monitoring.attachMetric(
             "spacebar_ipc_unix_writer_open_connection_count",
-            new Gauge({
+            new Gauge<"path">({
                 name: "spacebar_ipc_unix_writer_open_connection_count",
                 help: "Amount of open outbound connections on unix socket",
                 labelNames: ["path"],
@@ -108,7 +108,7 @@ export class UnixSocketWriter extends BaseEventWriter {
                                 delete this.clients[fullPath];
                             }
 
-                            console.error("[UnixSocketWriter] Unix socket client error on", fullPath, ":", err);
+                            console.error("[UnixSocketWriter] Unix socket client error on", fullPath, ":", summariseError(err));
                             rej(err);
                         });
 
@@ -127,7 +127,7 @@ export class UnixSocketWriter extends BaseEventWriter {
 
             let tries = 0;
             let lastError: Error | undefined = undefined;
-            while (tries++ < 10) {
+            while (tries++ < 9) {
                 if (tries > 1) {
                     const delay = Math.pow(tries, 3.5);
                     console.warn("[UnixSocketWriter] Attemption connects to", fullPath, "have been failing... Trying again in", delay, "millis...");
@@ -143,7 +143,7 @@ export class UnixSocketWriter extends BaseEventWriter {
             }
 
             if (tries >= 10 && lastError !== undefined) {
-                console.error("[UnixSocketWriter] Exhausted all", tries, "attempts at connecting to", fullPath, "- Error:", lastError);
+                console.error("[UnixSocketWriter] Exhausted all", tries, "attempts at connecting to", fullPath, "-", summariseError(lastError));
                 if ("code" in lastError && lastError.code == "ECONNREFUSED") {
                     console.error("[UnixSocketWriter] Got ECONNREFUSED for socket", fullPath, " - assuming it is orphaned...");
                     fs.unlinkSync(fullPath);
@@ -193,7 +193,7 @@ export class UnixSocketWriter extends BaseEventWriter {
             console.error("[UnixSocketWriter] Unix socket writer failed to read directory:", err);
         }
 
-        ProcessLifecycle.eventEmitter.on("stopped", async () => await this.close());
+        ProcessLifecycle.eventEmitter.once("stopped", async () => await this.close());
         this.isInitializing = false;
     }
 
@@ -285,4 +285,14 @@ function getPidCmdline(pid: number): string | null {
     } catch (e) {
         return null;
     }
+}
+
+function summariseError(err: Error) {
+    // we dont care about these:
+    if ("syscall" in err && err.syscall == "connect") {
+        if ("code" in err && err.code == "ECONNREFUSED") return "Error: " + err.message;
+        if ("code" in err && err.code == "ENOENT") return "Error: " + err.message;
+    }
+
+    return err;
 }

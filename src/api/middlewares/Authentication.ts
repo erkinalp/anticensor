@@ -17,7 +17,7 @@
 */
 
 import { NextFunction, Request, Response } from "express";
-import { Session, User } from "@spacebar/database";
+import { InstanceBan, OAuth2Grant, Session, User } from "@spacebar/database";
 import { Random } from "@spacebar/extensions";
 import { checkToken, Rights, UserTokenData } from "@spacebar/util";
 
@@ -34,6 +34,7 @@ declare global {
             rights: Rights;
             fingerprint?: string;
             isAuthenticated: boolean;
+            oauth?: OAuth2Grant;
         }
     }
 }
@@ -64,7 +65,28 @@ export async function handleAuthentication(req: Request) {
     }
 
     try {
-        const { decoded, user, session } = (req.tokenData = await checkToken(req.headers.authorization, {
+        const authorization = req.headers.authorization;
+        const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : undefined;
+        if (bearerToken && bearerToken.split(".").length < 3) {
+            const grant = await OAuth2Grant.findOne({
+                where: { access_token: bearerToken },
+                relations: { application: true, user: true },
+            });
+            if (grant?.isValid() && grant.user) {
+                if (grant.user.disabled || grant.user.deleted) throw new Error("OAuth2 grant user is unavailable");
+                const banReasons = await InstanceBan.findInstanceBans({ userId: grant.user.id, ipAddress: req.ip, fingerprint: req.fingerprint, propagateBan: true });
+                if (banReasons.length > 0) throw new Error("OAuth2 grant user is banned");
+                req.user_id = grant.user.id;
+                req.user_bot = grant.user.bot;
+                req.user = grant.user;
+                req.rights = new Rights(Number(grant.user.rights));
+                req.oauth = grant;
+                req.isAuthenticated = true;
+                return;
+            }
+        }
+
+        const { decoded, user, session } = (req.tokenData = await checkToken(authorization, {
             ipAddress: req.ip,
             fingerprint: req.fingerprint,
         }));

@@ -18,7 +18,6 @@
 
 export * from "./ActivitySchema";
 export * from "./ApplicationAuthorizeSchema";
-export * from "./AutomodRuleSchema";
 export * from "./BackupCodesChallengeSchema";
 export * from "./BanCreateSchema";
 export * from "./BanModeratorSchema";
@@ -33,6 +32,7 @@ export * from "./CodesVerificationSchema";
 export * from "./ConnectedAccountSchema";
 export * from "./ConnectionCallbackSchema";
 export * from "./ConnectionUpdateSchema";
+export * from "./Device";
 export * from "./DmChannelCreateSchema";
 export * from "./EmailDomainLookupSchema";
 export * from "./EmailDomainLookupVerifyCodeSchema";
@@ -58,8 +58,10 @@ export * from "./MessageEditSchema";
 export * from "./MfaCodesSchema";
 export * from "./ModifyGuildStickerSchema";
 export * from "./PasswordResetSchema";
+export * from "./OAuth2Scropes";
 export * from "./PreloadMessagesRequestSchema";
 export * from "./PruneSchema";
+export * from "./PushNoti";
 export * from "./PurgeSchema";
 export * from "./RefreshUrlsRequestSchema";
 export * from "./RegisterSchema";

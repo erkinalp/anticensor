@@ -1,6 +1,6 @@
 /*
 	Spacebar: A FOSS re-implementation and extension of the Discord.com backend.
-	Copyright (C) 2025 Spacebar and Spacebar Contributors
+	Copyright (C) 2026 Spacebar and Spacebar Contributors
 
 	This program is free software: you can redistribute it and/or modify
 	it under the terms of the GNU Affero General Public License as published
@@ -18,30 +18,94 @@
 
 import { Snowflake } from "../../Identifiers";
 
-export type AutomodRuleTriggerMetadata = AutomodMentionSpamRule | AutomodSuspectedSpamRule | AutomodCommonlyFlaggedWordsRule | AutomodCustomWordsRule;
+interface BaseAutomodRuleSchema {
+    enabled?: boolean;
+    event_type: AutomodRuleEventType;
+    exempt_channels?: Snowflake[];
+    exempt_roles?: Snowflake[];
+    name: string;
+    actions: AutomodAction[];
+}
 
-export class AutomodMentionSpamRule {
+type KeywordRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.KEYWORD; trigger_metadata: AutomodCustomWordsRuleMetadata };
+type KeywordPresetRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.KEYWORD_PRESET; trigger_metadata: AutomodKeywordPresetRuleMetadata };
+type MentionSpamRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.MENTION_SPAM; trigger_metadata: AutomodMentionSpamRuleMetadata };
+type UserProfileRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.USER_PROFILE; trigger_metadata: AutomodUserProfileRuleMetadata };
+type HarmfulLinkRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.HARMFUL_LINK; trigger_metadata?: never };
+type GuildPolicyRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.GUILD_POLICY; trigger_metadata?: never };
+type SpamRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.SPAM; trigger_metadata?: never };
+
+export type AutomodRuleSchema = KeywordRule | HarmfulLinkRule | SpamRule | KeywordPresetRule | MentionSpamRule | UserProfileRule | GuildPolicyRule;
+
+export interface AutomodRuleModifySchema {
+    name?: string;
+    event_type?: AutomodRuleEventType;
+    trigger_metadata?: AutomodRuleTriggerMetadata;
+    actions?: AutomodAction[];
+    enabled?: boolean;
+    exempt_roles?: Snowflake[];
+    exempt_channels?: Snowflake[];
+}
+
+export interface AutomodRuleResponse {
+    id: Snowflake;
+    guild_id: Snowflake;
+    creator_id: Snowflake;
+    position: number;
+    name: string;
+    event_type: AutomodRuleEventType;
+    trigger_type: AutomodRuleTriggerType;
+    trigger_metadata?: AutomodRuleTriggerMetadata;
+    actions: AutomodAction[];
+    enabled: boolean;
+    exempt_roles: Snowflake[];
+    exempt_channels: Snowflake[];
+}
+
+export type AutomodRuleResponseArray = AutomodRuleResponse[];
+
+export type AutomodRuleTriggerMetadata = AutomodCustomWordsRuleMetadata | AutomodKeywordPresetRuleMetadata | AutomodMentionSpamRuleMetadata | AutomodUserProfileRuleMetadata;
+
+export interface AutomodMentionSpamRuleMetadata {
     mention_total_limit: number;
     mention_raid_protection_enabled: boolean;
 }
 
-export class AutomodSuspectedSpamRule {}
-
-export class AutomodCommonlyFlaggedWordsRule {
-    allow_list: string[];
+export interface AutomodKeywordPresetRuleMetadata {
+    allow_list?: string[];
     presets: AutomodKeywordPresetType[];
 }
 
-export class AutomodCustomWordsRule {
-    allow_list: string[];
-    keyword_filter: string[];
-    regex_patterns: string[];
-}
+export type AutomodCustomWordsRuleMetadata =
+    | {
+          allow_list?: string[];
+          keyword_filter: string[];
+          regex_patterns?: string[];
+      }
+    | {
+          allow_list?: string[];
+          keyword_filter?: string[];
+          regex_patterns: string[];
+      };
+
+// the same as custom words, but separate to allow divergence
+export type AutomodUserProfileRuleMetadata =
+    | {
+          allow_list?: string[];
+          keyword_filter: string[];
+          regex_patterns?: string[];
+      }
+    | {
+          allow_list?: string[];
+          keyword_filter?: string[];
+          regex_patterns: string[];
+      };
 
 export enum AutomodRuleEventType {
     MESSAGE_SEND = 1,
     GUILD_MEMBER_EVENT = 2,
 }
+
 export enum AutomodRuleTriggerType {
     KEYWORD = 1,
     HARMFUL_LINK = 2,
@@ -68,27 +132,19 @@ export enum AutomodRuleActionType {
 export type AutomodAction =
     | {
           type: AutomodRuleActionType.BLOCK_MESSAGE;
-          metadata: {
-              custom_message?: string;
-          };
+          metadata?: { custom_message?: string };
       }
     | {
           type: AutomodRuleActionType.SEND_ALERT_MESSAGE;
-          metadata: {
-              channel_id: Snowflake;
-          };
+          metadata: { channel_id: Snowflake };
       }
     | {
           type: AutomodRuleActionType.TIMEOUT_USER;
-          metadata: {
-              duration_seconds: number;
-          };
+          metadata: { duration_seconds: number };
       }
     | {
           type: AutomodRuleActionType.QUARANTINE_USER;
-          metadata: {
-              duration_seconds: number;
-          };
+          metadata?: never;
       };
 
 // TODO

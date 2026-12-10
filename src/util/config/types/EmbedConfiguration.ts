@@ -18,6 +18,7 @@
 
 export class EmbedConfiguration {
     defaultUserAgent: string | null = null;
+    blackList: string[] = [];
 
     youtube = new YoutubeEmbedConfiguration();
 }
