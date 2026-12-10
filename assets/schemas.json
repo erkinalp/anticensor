@@ -374,7 +374,7 @@
             "length": {
                 "type": "integer"
             },
-            "__@unscopables@751": {
+            "__@unscopables@745": {
                 "type": "object",
                 "additionalProperties": false,
                 "patternProperties": {
@@ -500,17 +500,17 @@
                     "with": {
                         "type": "boolean"
                     },
-                    "__@iterator@749": {
+                    "__@iterator@743": {
                         "type": "boolean"
                     },
-                    "__@unscopables@751": {
+                    "__@unscopables@745": {
                         "type": "boolean"
                     }
                 }
             }
         },
         "required": [
-            "__@unscopables@751",
+            "__@unscopables@745",
             "length"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
@@ -9295,7 +9295,6 @@
         "additionalProperties": false,
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name"
         ],
@@ -9325,6 +9324,352 @@
                 "$ref": "#/definitions/SpamRule"
             }
         ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "AutomodRuleModifySchema": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "event_type": {
+                "enum": [
+                    1,
+                    2
+                ],
+                "type": "number"
+            },
+            "trigger_metadata": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "keyword_filter"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "regex_patterns"
+                        ]
+                    },
+                    {
+                        "$ref": "#/definitions/AutomodKeywordPresetRuleMetadata"
+                    },
+                    {
+                        "$ref": "#/definitions/AutomodMentionSpamRuleMetadata"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "keyword_filter"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "regex_patterns"
+                        ]
+                    }
+                ]
+            },
+            "actions": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/definitions/AutomodAction"
+                }
+            },
+            "enabled": {
+                "type": "boolean"
+            },
+            "exempt_roles": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "exempt_channels": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "AutomodRuleResponse": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "description": "A Twitter-like snowflake, except the epoch is 2015-01-01T00:00:00.000Z\n```\nIf we have a snowflake '266241948824764416' we can represent it as binary:\n\n64                                          22     17     12          0\n 000000111011000111100001101001000101000000  00001  00000  000000000000\n      number of ms since Discord epoch       worker  pid    increment\n```",
+                "type": "string"
+            },
+            "guild_id": {
+                "description": "A Twitter-like snowflake, except the epoch is 2015-01-01T00:00:00.000Z\n```\nIf we have a snowflake '266241948824764416' we can represent it as binary:\n\n64                                          22     17     12          0\n 000000111011000111100001101001000101000000  00001  00000  000000000000\n      number of ms since Discord epoch       worker  pid    increment\n```",
+                "type": "string"
+            },
+            "creator_id": {
+                "description": "A Twitter-like snowflake, except the epoch is 2015-01-01T00:00:00.000Z\n```\nIf we have a snowflake '266241948824764416' we can represent it as binary:\n\n64                                          22     17     12          0\n 000000111011000111100001101001000101000000  00001  00000  000000000000\n      number of ms since Discord epoch       worker  pid    increment\n```",
+                "type": "string"
+            },
+            "position": {
+                "type": "integer"
+            },
+            "name": {
+                "type": "string"
+            },
+            "event_type": {
+                "$ref": "#/definitions/AutomodRuleEventType"
+            },
+            "trigger_type": {
+                "$ref": "#/definitions/AutomodRuleTriggerType"
+            },
+            "trigger_metadata": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "keyword_filter"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "regex_patterns"
+                        ]
+                    },
+                    {
+                        "$ref": "#/definitions/AutomodKeywordPresetRuleMetadata"
+                    },
+                    {
+                        "$ref": "#/definitions/AutomodMentionSpamRuleMetadata"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "keyword_filter"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "regex_patterns"
+                        ]
+                    }
+                ]
+            },
+            "actions": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/definitions/AutomodAction"
+                }
+            },
+            "enabled": {
+                "type": "boolean"
+            },
+            "exempt_roles": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "exempt_channels": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "actions",
+            "creator_id",
+            "enabled",
+            "event_type",
+            "exempt_channels",
+            "exempt_roles",
+            "guild_id",
+            "id",
+            "name",
+            "position",
+            "trigger_type"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "AutomodRuleResponseArray": {
+        "type": "array",
+        "items": {
+            "$ref": "#/definitions/AutomodRuleResponse"
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "GuildProfileResponse": {
@@ -10691,114 +11036,6 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
-    "_ZodJSONSchema": {
-        "type": "object",
-        "properties": {
-            "~standard": {
-                "$ref": "#/definitions/ZodStandardSchemaWithJSON%3C_ZodJSONSchema%3E"
-            },
-            "options": {
-                "type": "array",
-                "items": [
-                    {
-                        "$ref": "#/definitions/ZodString"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodNumber"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodBoolean"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodNull"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodArray%3CZodJSONSchema%3E"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodRecord%3CZodString%2CZodJSONSchema%3E"
-                    }
-                ],
-                "minItems": 6,
-                "maxItems": 6
-            },
-            "def": {
-                "$ref": "#/definitions/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-            },
-            "type": {
-                "type": "string",
-                "const": "union"
-            },
-            "_def": {
-                "$ref": "#/definitions/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-            },
-            "_output": {
-                "anyOf": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/definitions/JSONType"
-                        }
-                    },
-                    {
-                        "$ref": "#/definitions/Record%3Cstring%2CJSONType%3E"
-                    },
-                    {
-                        "type": [
-                            "null",
-                            "string",
-                            "integer",
-                            "boolean"
-                        ]
-                    }
-                ]
-            },
-            "_input": {
-                "anyOf": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/definitions/JSONType"
-                        }
-                    },
-                    {
-                        "$ref": "#/definitions/Record%3Cstring%2CJSONType%3E"
-                    },
-                    {
-                        "type": [
-                            "null",
-                            "string",
-                            "integer",
-                            "boolean"
-                        ]
-                    }
-                ]
-            },
-            "spa": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "description": {
-                "type": "string"
-            },
-            "_zod": {
-                "$ref": "#/definitions/%24ZodUnionInternals%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "_def",
-            "_input",
-            "_output",
-            "_zod",
-            "def",
-            "options",
-            "spa",
-            "type",
-            "~standard"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
     "RouteResponse": {
         "type": "object",
         "properties": {
@@ -11433,7 +11670,7 @@
                     "length": {
                         "type": "integer"
                     },
-                    "__@unscopables@751": {
+                    "__@unscopables@745": {
                         "type": "object",
                         "additionalProperties": false,
                         "patternProperties": {
@@ -11559,17 +11796,17 @@
                             "with": {
                                 "type": "boolean"
                             },
-                            "__@iterator@749": {
+                            "__@iterator@743": {
                                 "type": "boolean"
                             },
-                            "__@unscopables@751": {
+                            "__@unscopables@745": {
                                 "type": "boolean"
                             }
                         }
                     }
                 },
                 "required": [
-                    "__@unscopables@751",
+                    "__@unscopables@745",
                     "length"
                 ]
             },
@@ -21480,7 +21717,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_metadata",
@@ -21516,7 +21752,6 @@
                 },
                 "additionalProperties": false,
                 "required": [
-                    "metadata",
                     "type"
                 ]
             },
@@ -21576,23 +21811,10 @@
                 "properties": {
                     "type": {
                         "$ref": "#/definitions/AutomodRuleActionType.QUARANTINE_USER"
-                    },
-                    "metadata": {
-                        "type": "object",
-                        "properties": {
-                            "duration_seconds": {
-                                "type": "integer"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "duration_seconds"
-                        ]
                     }
                 },
                 "additionalProperties": false,
                 "required": [
-                    "metadata",
                     "type"
                 ]
             }
@@ -21625,32 +21847,61 @@
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "AutomodCustomWordsRuleMetadata": {
-        "type": "object",
-        "properties": {
-            "allow_list": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "allow_list": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "keyword_filter": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "regex_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "keyword_filter"
+                ]
             },
-            "keyword_filter": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
-            },
-            "regex_patterns": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
+            {
+                "type": "object",
+                "properties": {
+                    "allow_list": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "keyword_filter": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "regex_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "regex_patterns"
+                ]
             }
-        },
-        "additionalProperties": false,
-        "required": [
-            "allow_list",
-            "keyword_filter",
-            "regex_patterns"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
@@ -21694,7 +21945,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_metadata",
@@ -21725,7 +21975,6 @@
         },
         "additionalProperties": false,
         "required": [
-            "allow_list",
             "presets"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
@@ -21779,7 +22028,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_metadata",
@@ -21849,7 +22097,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_metadata",
@@ -21863,32 +22110,61 @@
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "AutomodUserProfileRuleMetadata": {
-        "type": "object",
-        "properties": {
-            "allow_list": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "allow_list": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "keyword_filter": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "regex_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "keyword_filter"
+                ]
             },
-            "keyword_filter": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
-            },
-            "regex_patterns": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
+            {
+                "type": "object",
+                "properties": {
+                    "allow_list": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "keyword_filter": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "regex_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "regex_patterns"
+                ]
             }
-        },
-        "additionalProperties": false,
-        "required": [
-            "allow_list",
-            "keyword_filter",
-            "regex_patterns"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
@@ -21929,7 +22205,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_type"
@@ -21978,7 +22253,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_type"
@@ -22027,7 +22301,6 @@
         },
         "required": [
             "actions",
-            "enabled",
             "event_type",
             "name",
             "trigger_type"
@@ -22037,6 +22310,19 @@
     "AutomodRuleTriggerType.SPAM": {
         "type": "number",
         "const": 3,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "AutomodRuleTriggerType": {
+        "type": "number",
+        "enum": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "GifTrendingCategory": {
@@ -22223,578 +22509,6 @@
             }
         },
         "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "JSONType": {
-        "anyOf": [
-            {
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/JSONType"
-                }
-            },
-            {
-                "type": "object",
-                "additionalProperties": {
-                    "$ref": "#/definitions/JSONType"
-                }
-            },
-            {
-                "type": [
-                    "null",
-                    "string",
-                    "integer",
-                    "boolean"
-                ]
-            }
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ZodString": {
-        "type": "object",
-        "properties": {
-            "format": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "minLength": {
-                "type": [
-                    "null",
-                    "integer"
-                ]
-            },
-            "maxLength": {
-                "type": [
-                    "null",
-                    "integer"
-                ]
-            },
-            "def": {
-                "$ref": "#/definitions/%24ZodStringDef"
-            },
-            "type": {
-                "type": "string",
-                "const": "string"
-            },
-            "_def": {
-                "$ref": "#/definitions/%24ZodStringDef"
-            },
-            "_output": {
-                "type": "string"
-            },
-            "_input": {
-                "type": "string"
-            },
-            "~standard": {
-                "$ref": "#/definitions/ZodStandardSchemaWithJSON%3CZodString%3E"
-            },
-            "spa": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "description": {
-                "type": "string"
-            },
-            "_zod": {
-                "$ref": "#/definitions/%24ZodStringInternals%3Cstring%3E"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "_def",
-            "_input",
-            "_output",
-            "_zod",
-            "def",
-            "format",
-            "maxLength",
-            "minLength",
-            "spa",
-            "type",
-            "~standard"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "PropertyKey": {
-        "type": [
-            "string",
-            "integer",
-            "object"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "RegExp": {
-        "type": "object",
-        "properties": {
-            "source": {
-                "type": "string"
-            },
-            "global": {
-                "type": "boolean"
-            },
-            "ignoreCase": {
-                "type": "boolean"
-            },
-            "multiline": {
-                "type": "boolean"
-            },
-            "lastIndex": {
-                "type": "integer"
-            },
-            "flags": {
-                "type": "string"
-            },
-            "sticky": {
-                "type": "boolean"
-            },
-            "unicode": {
-                "type": "boolean"
-            },
-            "dotAll": {
-                "type": "boolean"
-            },
-            "hasIndices": {
-                "type": "boolean"
-            },
-            "unicodeSets": {
-                "type": "boolean"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "dotAll",
-            "flags",
-            "global",
-            "hasIndices",
-            "ignoreCase",
-            "lastIndex",
-            "multiline",
-            "source",
-            "sticky",
-            "unicode",
-            "unicodeSets"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "PrimitiveSet": {
-        "type": "object",
-        "properties": {
-            "size": {
-                "type": "integer"
-            },
-            "__@toStringTag@5634": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "__@toStringTag@5634",
-            "size"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "PropValues": {
-        "type": "object",
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ZodNumber": {
-        "type": "object",
-        "properties": {
-            "minValue": {
-                "type": [
-                    "null",
-                    "integer"
-                ]
-            },
-            "maxValue": {
-                "type": [
-                    "null",
-                    "integer"
-                ]
-            },
-            "isInt": {
-                "type": "boolean"
-            },
-            "isFinite": {
-                "type": "boolean"
-            },
-            "format": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "def": {
-                "$ref": "#/definitions/%24ZodNumberDef"
-            },
-            "type": {
-                "type": "string",
-                "const": "number"
-            },
-            "_def": {
-                "$ref": "#/definitions/%24ZodNumberDef"
-            },
-            "_output": {
-                "type": "integer"
-            },
-            "_input": {
-                "type": "integer"
-            },
-            "~standard": {
-                "$ref": "#/definitions/ZodStandardSchemaWithJSON%3CZodNumber%3E"
-            },
-            "spa": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "description": {
-                "type": "string"
-            },
-            "_zod": {
-                "$ref": "#/definitions/%24ZodNumberInternals%3Cnumber%3E"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "_def",
-            "_input",
-            "_output",
-            "_zod",
-            "def",
-            "format",
-            "isFinite",
-            "isInt",
-            "maxValue",
-            "minValue",
-            "spa",
-            "type",
-            "~standard"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ZodBoolean": {
-        "type": "object",
-        "properties": {
-            "def": {
-                "$ref": "#/definitions/%24ZodBooleanDef"
-            },
-            "type": {
-                "type": "string",
-                "const": "boolean"
-            },
-            "_def": {
-                "$ref": "#/definitions/%24ZodBooleanDef"
-            },
-            "_output": {
-                "type": "boolean"
-            },
-            "_input": {
-                "type": "boolean"
-            },
-            "~standard": {
-                "$ref": "#/definitions/ZodStandardSchemaWithJSON%3CZodBoolean%3E"
-            },
-            "spa": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "description": {
-                "type": "string"
-            },
-            "_zod": {
-                "$ref": "#/definitions/%24ZodBooleanInternals%3Cboolean%3E"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "_def",
-            "_input",
-            "_output",
-            "_zod",
-            "def",
-            "spa",
-            "type",
-            "~standard"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ZodNull": {
-        "type": "object",
-        "properties": {
-            "def": {
-                "$ref": "#/definitions/%24ZodNullDef"
-            },
-            "type": {
-                "type": "string",
-                "const": "null"
-            },
-            "_def": {
-                "$ref": "#/definitions/%24ZodNullDef"
-            },
-            "_output": {
-                "type": "null"
-            },
-            "_input": {
-                "type": "null"
-            },
-            "~standard": {
-                "$ref": "#/definitions/ZodStandardSchemaWithJSON%3CZodNull%3E"
-            },
-            "spa": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "description": {
-                "type": "string"
-            },
-            "_zod": {
-                "$ref": "#/definitions/%24ZodNullInternals"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "_def",
-            "_input",
-            "_output",
-            "_zod",
-            "def",
-            "spa",
-            "type",
-            "~standard"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ZodJSONSchema": {
-        "type": "object",
-        "properties": {
-            "_zod": {
-                "$ref": "#/definitions/ZodJSONSchemaInternals"
-            },
-            "~standard": {
-                "$ref": "#/definitions/ZodStandardSchemaWithJSON%3CZodJSONSchema%3E"
-            },
-            "options": {
-                "type": "array",
-                "items": [
-                    {
-                        "$ref": "#/definitions/ZodString"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodNumber"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodBoolean"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodNull"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodArray%3CZodJSONSchema%3E"
-                    },
-                    {
-                        "$ref": "#/definitions/ZodRecord%3CZodString%2CZodJSONSchema%3E"
-                    }
-                ],
-                "minItems": 6,
-                "maxItems": 6
-            },
-            "def": {
-                "$ref": "#/definitions/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-            },
-            "type": {
-                "type": "string",
-                "const": "union"
-            },
-            "_def": {
-                "$ref": "#/definitions/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-            },
-            "_output": {
-                "anyOf": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/definitions/JSONType"
-                        }
-                    },
-                    {
-                        "$ref": "#/definitions/Record%3Cstring%2CJSONType%3E"
-                    },
-                    {
-                        "type": [
-                            "null",
-                            "string",
-                            "integer",
-                            "boolean"
-                        ]
-                    }
-                ]
-            },
-            "_input": {
-                "anyOf": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/definitions/JSONType"
-                        }
-                    },
-                    {
-                        "$ref": "#/definitions/Record%3Cstring%2CJSONType%3E"
-                    },
-                    {
-                        "type": [
-                            "null",
-                            "string",
-                            "integer",
-                            "boolean"
-                        ]
-                    }
-                ]
-            },
-            "spa": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "description": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "_def",
-            "_input",
-            "_output",
-            "_zod",
-            "def",
-            "options",
-            "spa",
-            "type",
-            "~standard"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ZodJSONSchemaInternals": {
-        "type": "object",
-        "properties": {
-            "output": {
-                "$ref": "#/definitions/JSONType"
-            },
-            "input": {
-                "$ref": "#/definitions/JSONType"
-            },
-            "def": {
-                "$ref": "#/definitions/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E",
-                "description": "Schema definition."
-            },
-            "isst": {
-                "$ref": "#/definitions/%24ZodIssueInvalidUnion"
-            },
-            "pattern": {
-                "$ref": "#/definitions/RegExp"
-            },
-            "values": {
-                "$ref": "#/definitions/PrimitiveSet"
-            },
-            "optin": {
-                "enum": [
-                    "defaulted",
-                    "optional"
-                ],
-                "type": "string"
-            },
-            "optout": {
-                "const": "optional",
-                "type": "string"
-            },
-            "version": {
-                "description": "The `@zod/core` version of this schema",
-                "type": "object",
-                "properties": {
-                    "major": {
-                        "type": "integer",
-                        "const": 4
-                    },
-                    "minor": {
-                        "type": "integer",
-                        "const": 6
-                    },
-                    "patch": {
-                        "type": "integer"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "major",
-                    "minor",
-                    "patch"
-                ]
-            },
-            "deferred": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": false
-                }
-            },
-            "traits": {
-                "$ref": "#/definitions/Set%3Cstring%3E"
-            },
-            "propValues": {
-                "$ref": "#/definitions/PropValues"
-            },
-            "constr": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "bag": {
-                "$ref": "#/definitions/Record%3Cstring%2Cunknown%3E"
-            },
-            "processJSONSchema": {
-                "type": "object",
-                "additionalProperties": false
-            },
-            "toJSONSchema": {
-                "description": "An optional method used to override `toJSONSchema` logic.",
-                "type": "object",
-                "additionalProperties": false
-            },
-            "parent": {
-                "$ref": "#/definitions/%24ZodType%3Cunknown%2Cunknown%2C%24ZodTypeInternals%3Cunknown%2Cunknown%3E%3E"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "bag",
-            "constr",
-            "def",
-            "deferred",
-            "input",
-            "isst",
-            "output",
-            "traits",
-            "version"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "Primitive": {
-        "anyOf": [
-            {
-                "type": "number",
-                "properties": {},
-                "additionalProperties": false
-            },
-            {
-                "type": [
-                    "null",
-                    "string",
-                    "integer",
-                    "object",
-                    "boolean"
-                ]
-            }
-        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "ConsentGrantAccessDescriptor": {

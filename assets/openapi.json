@@ -384,7 +384,7 @@
                     "length": {
                         "type": "integer"
                     },
-                    "__@unscopables@751": {
+                    "__@unscopables@745": {
                         "type": "object",
                         "additionalProperties": false,
                         "patternProperties": {
@@ -510,17 +510,17 @@
                             "with": {
                                 "type": "boolean"
                             },
-                            "__@iterator@749": {
+                            "__@iterator@743": {
                                 "type": "boolean"
                             },
-                            "__@unscopables@751": {
+                            "__@unscopables@745": {
                                 "type": "boolean"
                             }
                         }
                     }
                 },
                 "required": [
-                    "__@unscopables@751",
+                    "__@unscopables@745",
                     "length"
                 ]
             },
@@ -7722,7 +7722,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name"
                 ]
@@ -7751,6 +7750,347 @@
                         "$ref": "#/components/schemas/SpamRule"
                     }
                 ]
+            },
+            "AutomodRuleModifySchema": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "event_type": {
+                        "enum": [
+                            1,
+                            2
+                        ],
+                        "type": "number"
+                    },
+                    "trigger_metadata": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "keyword_filter"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "regex_patterns"
+                                ]
+                            },
+                            {
+                                "$ref": "#/components/schemas/AutomodKeywordPresetRuleMetadata"
+                            },
+                            {
+                                "$ref": "#/components/schemas/AutomodMentionSpamRuleMetadata"
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "keyword_filter"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "regex_patterns"
+                                ]
+                            }
+                        ]
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AutomodAction"
+                        }
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "exempt_roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "exempt_channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "AutomodRuleResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "description": "A Twitter-like snowflake, except the epoch is 2015-01-01T00:00:00.000Z\n```\nIf we have a snowflake '266241948824764416' we can represent it as binary:\n\n64                                          22     17     12          0\n 000000111011000111100001101001000101000000  00001  00000  000000000000\n      number of ms since Discord epoch       worker  pid    increment\n```",
+                        "type": "string"
+                    },
+                    "guild_id": {
+                        "description": "A Twitter-like snowflake, except the epoch is 2015-01-01T00:00:00.000Z\n```\nIf we have a snowflake '266241948824764416' we can represent it as binary:\n\n64                                          22     17     12          0\n 000000111011000111100001101001000101000000  00001  00000  000000000000\n      number of ms since Discord epoch       worker  pid    increment\n```",
+                        "type": "string"
+                    },
+                    "creator_id": {
+                        "description": "A Twitter-like snowflake, except the epoch is 2015-01-01T00:00:00.000Z\n```\nIf we have a snowflake '266241948824764416' we can represent it as binary:\n\n64                                          22     17     12          0\n 000000111011000111100001101001000101000000  00001  00000  000000000000\n      number of ms since Discord epoch       worker  pid    increment\n```",
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "event_type": {
+                        "$ref": "#/components/schemas/AutomodRuleEventType"
+                    },
+                    "trigger_type": {
+                        "$ref": "#/components/schemas/AutomodRuleTriggerType"
+                    },
+                    "trigger_metadata": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "keyword_filter"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "regex_patterns"
+                                ]
+                            },
+                            {
+                                "$ref": "#/components/schemas/AutomodKeywordPresetRuleMetadata"
+                            },
+                            {
+                                "$ref": "#/components/schemas/AutomodMentionSpamRuleMetadata"
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "keyword_filter"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "allow_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "keyword_filter": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "regex_patterns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "regex_patterns"
+                                ]
+                            }
+                        ]
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AutomodAction"
+                        }
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "exempt_roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "exempt_channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "actions",
+                    "creator_id",
+                    "enabled",
+                    "event_type",
+                    "exempt_channels",
+                    "exempt_roles",
+                    "guild_id",
+                    "id",
+                    "name",
+                    "position",
+                    "trigger_type"
+                ]
+            },
+            "AutomodRuleResponseArray": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/AutomodRuleResponse"
+                }
             },
             "GuildProfileResponse": {
                 "type": "object",
@@ -9047,112 +9387,6 @@
                     "$ref": "#/components/schemas/VoiceRegionResponse"
                 }
             },
-            "_ZodJSONSchema": {
-                "type": "object",
-                "properties": {
-                    "~standard": {
-                        "$ref": "#/components/schemas/ZodStandardSchemaWithJSON%3C_ZodJSONSchema%3E"
-                    },
-                    "options": {
-                        "type": "array",
-                        "items": [
-                            {
-                                "$ref": "#/components/schemas/ZodString"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodNumber"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodBoolean"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodNull"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodArray%3CZodJSONSchema%3E"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodRecord%3CZodString%2CZodJSONSchema%3E"
-                            }
-                        ],
-                        "minItems": 6,
-                        "maxItems": 6
-                    },
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-                    },
-                    "type": {
-                        "type": "string",
-                        "const": "union"
-                    },
-                    "_def": {
-                        "$ref": "#/components/schemas/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-                    },
-                    "_output": {
-                        "anyOf": [
-                            {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/JSONType"
-                                }
-                            },
-                            {
-                                "$ref": "#/components/schemas/Record%3Cstring%2CJSONType%3E"
-                            },
-                            {
-                                "type": [
-                                    "null",
-                                    "string",
-                                    "integer",
-                                    "boolean"
-                                ]
-                            }
-                        ]
-                    },
-                    "_input": {
-                        "anyOf": [
-                            {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/JSONType"
-                                }
-                            },
-                            {
-                                "$ref": "#/components/schemas/Record%3Cstring%2CJSONType%3E"
-                            },
-                            {
-                                "type": [
-                                    "null",
-                                    "string",
-                                    "integer",
-                                    "boolean"
-                                ]
-                            }
-                        ]
-                    },
-                    "spa": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "_zod": {
-                        "$ref": "#/components/schemas/%24ZodUnionInternals%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-                    }
-                },
-                "required": [
-                    "_def",
-                    "_input",
-                    "_output",
-                    "_zod",
-                    "def",
-                    "options",
-                    "spa",
-                    "type",
-                    "~standard"
-                ]
-            },
             "RouteResponse": {
                 "type": "object",
                 "properties": {
@@ -9743,7 +9977,7 @@
                             "length": {
                                 "type": "integer"
                             },
-                            "__@unscopables@751": {
+                            "__@unscopables@745": {
                                 "type": "object",
                                 "additionalProperties": false,
                                 "patternProperties": {
@@ -9869,17 +10103,17 @@
                                     "with": {
                                         "type": "boolean"
                                     },
-                                    "__@iterator@749": {
+                                    "__@iterator@743": {
                                         "type": "boolean"
                                     },
-                                    "__@unscopables@751": {
+                                    "__@unscopables@745": {
                                         "type": "boolean"
                                     }
                                 }
                             }
                         },
                         "required": [
-                            "__@unscopables@751",
+                            "__@unscopables@745",
                             "length"
                         ]
                     },
@@ -18694,7 +18928,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_metadata",
@@ -18728,7 +18961,6 @@
                         },
                         "additionalProperties": false,
                         "required": [
-                            "metadata",
                             "type"
                         ]
                     },
@@ -18788,23 +19020,10 @@
                         "properties": {
                             "type": {
                                 "$ref": "#/components/schemas/AutomodRuleActionType.QUARANTINE_USER"
-                            },
-                            "metadata": {
-                                "type": "object",
-                                "properties": {
-                                    "duration_seconds": {
-                                        "type": "integer"
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "duration_seconds"
-                                ]
                             }
                         },
                         "additionalProperties": false,
                         "required": [
-                            "metadata",
                             "type"
                         ]
                     }
@@ -18831,31 +19050,61 @@
                 "const": 1
             },
             "AutomodCustomWordsRuleMetadata": {
-                "type": "object",
-                "properties": {
-                    "allow_list": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "keyword_filter"
+                        ]
                     },
-                    "keyword_filter": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "regex_patterns": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "regex_patterns"
+                        ]
                     }
-                },
-                "required": [
-                    "allow_list",
-                    "keyword_filter",
-                    "regex_patterns"
                 ]
             },
             "KeywordPresetRule": {
@@ -18897,7 +19146,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_metadata",
@@ -18925,7 +19173,6 @@
                     }
                 },
                 "required": [
-                    "allow_list",
                     "presets"
                 ]
             },
@@ -18976,7 +19223,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_metadata",
@@ -19041,7 +19287,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_metadata",
@@ -19053,31 +19298,61 @@
                 "const": 6
             },
             "AutomodUserProfileRuleMetadata": {
-                "type": "object",
-                "properties": {
-                    "allow_list": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "keyword_filter"
+                        ]
                     },
-                    "keyword_filter": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "regex_patterns": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                    {
+                        "type": "object",
+                        "properties": {
+                            "allow_list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "keyword_filter": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "regex_patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "regex_patterns"
+                        ]
                     }
-                },
-                "required": [
-                    "allow_list",
-                    "keyword_filter",
-                    "regex_patterns"
                 ]
             },
             "HarmfulLinkRule": {
@@ -19116,7 +19391,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_type"
@@ -19162,7 +19436,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_type"
@@ -19208,7 +19481,6 @@
                 },
                 "required": [
                     "actions",
-                    "enabled",
                     "event_type",
                     "name",
                     "trigger_type"
@@ -19217,6 +19489,18 @@
             "AutomodRuleTriggerType.SPAM": {
                 "type": "number",
                 "const": 3
+            },
+            "AutomodRuleTriggerType": {
+                "type": "number",
+                "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                ]
             },
             "GifTrendingCategory": {
                 "type": "object",
@@ -19387,545 +19671,6 @@
                         "type": "string"
                     }
                 }
-            },
-            "JSONType": {
-                "anyOf": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/JSONType"
-                        }
-                    },
-                    {
-                        "type": "object",
-                        "additionalProperties": {
-                            "$ref": "#/components/schemas/JSONType"
-                        }
-                    },
-                    {
-                        "type": [
-                            "null",
-                            "string",
-                            "integer",
-                            "boolean"
-                        ]
-                    }
-                ]
-            },
-            "ZodString": {
-                "type": "object",
-                "properties": {
-                    "format": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "minLength": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "maxLength": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodStringDef"
-                    },
-                    "type": {
-                        "type": "string",
-                        "const": "string"
-                    },
-                    "_def": {
-                        "$ref": "#/components/schemas/%24ZodStringDef"
-                    },
-                    "_output": {
-                        "type": "string"
-                    },
-                    "_input": {
-                        "type": "string"
-                    },
-                    "~standard": {
-                        "$ref": "#/components/schemas/ZodStandardSchemaWithJSON%3CZodString%3E"
-                    },
-                    "spa": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "_zod": {
-                        "$ref": "#/components/schemas/%24ZodStringInternals%3Cstring%3E"
-                    }
-                },
-                "required": [
-                    "_def",
-                    "_input",
-                    "_output",
-                    "_zod",
-                    "def",
-                    "format",
-                    "maxLength",
-                    "minLength",
-                    "spa",
-                    "type",
-                    "~standard"
-                ]
-            },
-            "PropertyKey": {
-                "type": [
-                    "string",
-                    "integer",
-                    "object"
-                ]
-            },
-            "RegExp": {
-                "type": "object",
-                "properties": {
-                    "source": {
-                        "type": "string"
-                    },
-                    "global": {
-                        "type": "boolean"
-                    },
-                    "ignoreCase": {
-                        "type": "boolean"
-                    },
-                    "multiline": {
-                        "type": "boolean"
-                    },
-                    "lastIndex": {
-                        "type": "integer"
-                    },
-                    "flags": {
-                        "type": "string"
-                    },
-                    "sticky": {
-                        "type": "boolean"
-                    },
-                    "unicode": {
-                        "type": "boolean"
-                    },
-                    "dotAll": {
-                        "type": "boolean"
-                    },
-                    "hasIndices": {
-                        "type": "boolean"
-                    },
-                    "unicodeSets": {
-                        "type": "boolean"
-                    }
-                },
-                "required": [
-                    "dotAll",
-                    "flags",
-                    "global",
-                    "hasIndices",
-                    "ignoreCase",
-                    "lastIndex",
-                    "multiline",
-                    "source",
-                    "sticky",
-                    "unicode",
-                    "unicodeSets"
-                ]
-            },
-            "PrimitiveSet": {
-                "type": "object",
-                "properties": {
-                    "size": {
-                        "type": "integer"
-                    },
-                    "__@toStringTag@5634": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "__@toStringTag@5634",
-                    "size"
-                ]
-            },
-            "PropValues": {
-                "type": "object"
-            },
-            "ZodNumber": {
-                "type": "object",
-                "properties": {
-                    "minValue": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "maxValue": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "isInt": {
-                        "type": "boolean"
-                    },
-                    "isFinite": {
-                        "type": "boolean"
-                    },
-                    "format": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodNumberDef"
-                    },
-                    "type": {
-                        "type": "string",
-                        "const": "number"
-                    },
-                    "_def": {
-                        "$ref": "#/components/schemas/%24ZodNumberDef"
-                    },
-                    "_output": {
-                        "type": "integer"
-                    },
-                    "_input": {
-                        "type": "integer"
-                    },
-                    "~standard": {
-                        "$ref": "#/components/schemas/ZodStandardSchemaWithJSON%3CZodNumber%3E"
-                    },
-                    "spa": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "_zod": {
-                        "$ref": "#/components/schemas/%24ZodNumberInternals%3Cnumber%3E"
-                    }
-                },
-                "required": [
-                    "_def",
-                    "_input",
-                    "_output",
-                    "_zod",
-                    "def",
-                    "format",
-                    "isFinite",
-                    "isInt",
-                    "maxValue",
-                    "minValue",
-                    "spa",
-                    "type",
-                    "~standard"
-                ]
-            },
-            "ZodBoolean": {
-                "type": "object",
-                "properties": {
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodBooleanDef"
-                    },
-                    "type": {
-                        "type": "string",
-                        "const": "boolean"
-                    },
-                    "_def": {
-                        "$ref": "#/components/schemas/%24ZodBooleanDef"
-                    },
-                    "_output": {
-                        "type": "boolean"
-                    },
-                    "_input": {
-                        "type": "boolean"
-                    },
-                    "~standard": {
-                        "$ref": "#/components/schemas/ZodStandardSchemaWithJSON%3CZodBoolean%3E"
-                    },
-                    "spa": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "_zod": {
-                        "$ref": "#/components/schemas/%24ZodBooleanInternals%3Cboolean%3E"
-                    }
-                },
-                "required": [
-                    "_def",
-                    "_input",
-                    "_output",
-                    "_zod",
-                    "def",
-                    "spa",
-                    "type",
-                    "~standard"
-                ]
-            },
-            "ZodNull": {
-                "type": "object",
-                "properties": {
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodNullDef"
-                    },
-                    "type": {
-                        "type": "string",
-                        "const": "null"
-                    },
-                    "_def": {
-                        "$ref": "#/components/schemas/%24ZodNullDef"
-                    },
-                    "_output": {
-                        "type": "null"
-                    },
-                    "_input": {
-                        "type": "null"
-                    },
-                    "~standard": {
-                        "$ref": "#/components/schemas/ZodStandardSchemaWithJSON%3CZodNull%3E"
-                    },
-                    "spa": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "_zod": {
-                        "$ref": "#/components/schemas/%24ZodNullInternals"
-                    }
-                },
-                "required": [
-                    "_def",
-                    "_input",
-                    "_output",
-                    "_zod",
-                    "def",
-                    "spa",
-                    "type",
-                    "~standard"
-                ]
-            },
-            "ZodJSONSchema": {
-                "type": "object",
-                "properties": {
-                    "_zod": {
-                        "$ref": "#/components/schemas/ZodJSONSchemaInternals"
-                    },
-                    "~standard": {
-                        "$ref": "#/components/schemas/ZodStandardSchemaWithJSON%3CZodJSONSchema%3E"
-                    },
-                    "options": {
-                        "type": "array",
-                        "items": [
-                            {
-                                "$ref": "#/components/schemas/ZodString"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodNumber"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodBoolean"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodNull"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodArray%3CZodJSONSchema%3E"
-                            },
-                            {
-                                "$ref": "#/components/schemas/ZodRecord%3CZodString%2CZodJSONSchema%3E"
-                            }
-                        ],
-                        "minItems": 6,
-                        "maxItems": 6
-                    },
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-                    },
-                    "type": {
-                        "type": "string",
-                        "const": "union"
-                    },
-                    "_def": {
-                        "$ref": "#/components/schemas/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E"
-                    },
-                    "_output": {
-                        "anyOf": [
-                            {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/JSONType"
-                                }
-                            },
-                            {
-                                "$ref": "#/components/schemas/Record%3Cstring%2CJSONType%3E"
-                            },
-                            {
-                                "type": [
-                                    "null",
-                                    "string",
-                                    "integer",
-                                    "boolean"
-                                ]
-                            }
-                        ]
-                    },
-                    "_input": {
-                        "anyOf": [
-                            {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/JSONType"
-                                }
-                            },
-                            {
-                                "$ref": "#/components/schemas/Record%3Cstring%2CJSONType%3E"
-                            },
-                            {
-                                "type": [
-                                    "null",
-                                    "string",
-                                    "integer",
-                                    "boolean"
-                                ]
-                            }
-                        ]
-                    },
-                    "spa": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "description": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "_def",
-                    "_input",
-                    "_output",
-                    "_zod",
-                    "def",
-                    "options",
-                    "spa",
-                    "type",
-                    "~standard"
-                ]
-            },
-            "ZodJSONSchemaInternals": {
-                "type": "object",
-                "properties": {
-                    "output": {
-                        "$ref": "#/components/schemas/JSONType"
-                    },
-                    "input": {
-                        "$ref": "#/components/schemas/JSONType"
-                    },
-                    "def": {
-                        "$ref": "#/components/schemas/%24ZodUnionDef%3C%5BZodString%2CZodNumber%2CZodBoolean%2CZodNull%2CZodArray%3CZodJSONSchema%3E%2CZodRecord%3CZodString%2CZodJSONSchema%3E%5D%3E",
-                        "description": "Schema definition."
-                    },
-                    "isst": {
-                        "$ref": "#/components/schemas/%24ZodIssueInvalidUnion"
-                    },
-                    "pattern": {
-                        "$ref": "#/components/schemas/RegExp"
-                    },
-                    "values": {
-                        "$ref": "#/components/schemas/PrimitiveSet"
-                    },
-                    "optin": {
-                        "enum": [
-                            "defaulted",
-                            "optional"
-                        ],
-                        "type": "string"
-                    },
-                    "optout": {
-                        "const": "optional",
-                        "type": "string"
-                    },
-                    "version": {
-                        "description": "The `@zod/core` version of this schema",
-                        "type": "object",
-                        "properties": {
-                            "major": {
-                                "type": "integer",
-                                "const": 4
-                            },
-                            "minor": {
-                                "type": "integer",
-                                "const": 6
-                            },
-                            "patch": {
-                                "type": "integer"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "major",
-                            "minor",
-                            "patch"
-                        ]
-                    },
-                    "deferred": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "additionalProperties": false
-                        }
-                    },
-                    "traits": {
-                        "$ref": "#/components/schemas/Set%3Cstring%3E"
-                    },
-                    "propValues": {
-                        "$ref": "#/components/schemas/PropValues"
-                    },
-                    "constr": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "bag": {
-                        "$ref": "#/components/schemas/Record%3Cstring%2Cunknown%3E"
-                    },
-                    "processJSONSchema": {
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "toJSONSchema": {
-                        "description": "An optional method used to override `toJSONSchema` logic.",
-                        "type": "object",
-                        "additionalProperties": false
-                    },
-                    "parent": {
-                        "$ref": "#/components/schemas/%24ZodType%3Cunknown%2Cunknown%2C%24ZodTypeInternals%3Cunknown%2Cunknown%3E%3E"
-                    }
-                },
-                "required": [
-                    "bag",
-                    "constr",
-                    "def",
-                    "deferred",
-                    "input",
-                    "isst",
-                    "output",
-                    "traits",
-                    "version"
-                ]
-            },
-            "Primitive": {
-                "anyOf": [
-                    {
-                        "type": "number",
-                        "properties": {},
-                        "additionalProperties": false
-                    },
-                    {
-                        "type": [
-                            "null",
-                            "string",
-                            "integer",
-                            "object",
-                            "boolean"
-                        ]
-                    }
-                ]
             },
             "ConsentGrantAccessDescriptor": {
                 "type": "object",
@@ -30478,7 +30223,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/AutomodRuleSchemaWithId[]"
+                                    "$ref": "#/components/schemas/AutomodRuleResponseArray"
                                 }
                             }
                         }
@@ -30532,7 +30277,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/AutomodRuleSchemaWithId"
+                                    "$ref": "#/components/schemas/AutomodRuleResponse"
                                 }
                             }
                         }
@@ -30587,7 +30332,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/AutomodRuleSchema"
+                                "$ref": "#/components/schemas/AutomodRuleModifySchema"
                             }
                         }
                     }
@@ -30598,7 +30343,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/AutomodRuleSchemaWithId"
+                                    "$ref": "#/components/schemas/AutomodRuleResponse"
                                 }
                             }
                         }

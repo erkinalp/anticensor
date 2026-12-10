@@ -19,7 +19,7 @@
 import { Snowflake } from "../../Identifiers";
 
 interface BaseAutomodRuleSchema {
-    enabled: boolean;
+    enabled?: boolean;
     event_type: AutomodRuleEventType;
     exempt_channels?: Snowflake[];
     exempt_roles?: Snowflake[];
@@ -37,13 +37,32 @@ type SpamRule = BaseAutomodRuleSchema & { trigger_type: AutomodRuleTriggerType.S
 
 export type AutomodRuleSchema = KeywordRule | HarmfulLinkRule | SpamRule | KeywordPresetRule | MentionSpamRule | UserProfileRule | GuildPolicyRule;
 
-export type AutomodRuleSchemaWithId = AutomodRuleSchema & {
-    id: Snowflake;
-    creator_id: Snowflake;
-    guild_id: Snowflake;
-    position: number;
+export interface AutomodRuleModifySchema {
+    name?: string;
+    event_type?: AutomodRuleEventType;
+    trigger_metadata?: AutomodRuleTriggerMetadata;
+    actions?: AutomodAction[];
+    enabled?: boolean;
     exempt_roles?: Snowflake[];
-};
+    exempt_channels?: Snowflake[];
+}
+
+export interface AutomodRuleResponse {
+    id: Snowflake;
+    guild_id: Snowflake;
+    creator_id: Snowflake;
+    position: number;
+    name: string;
+    event_type: AutomodRuleEventType;
+    trigger_type: AutomodRuleTriggerType;
+    trigger_metadata?: AutomodRuleTriggerMetadata;
+    actions: AutomodAction[];
+    enabled: boolean;
+    exempt_roles: Snowflake[];
+    exempt_channels: Snowflake[];
+}
+
+export type AutomodRuleResponseArray = AutomodRuleResponse[];
 
 export type AutomodRuleTriggerMetadata = AutomodCustomWordsRuleMetadata | AutomodKeywordPresetRuleMetadata | AutomodMentionSpamRuleMetadata | AutomodUserProfileRuleMetadata;
 
@@ -53,22 +72,34 @@ export interface AutomodMentionSpamRuleMetadata {
 }
 
 export interface AutomodKeywordPresetRuleMetadata {
-    allow_list: string[];
+    allow_list?: string[];
     presets: AutomodKeywordPresetType[];
 }
 
-export interface AutomodCustomWordsRuleMetadata {
-    allow_list: string[];
-    keyword_filter: string[];
-    regex_patterns: string[];
-}
+export type AutomodCustomWordsRuleMetadata =
+    | {
+          allow_list?: string[];
+          keyword_filter: string[];
+          regex_patterns?: string[];
+      }
+    | {
+          allow_list?: string[];
+          keyword_filter?: string[];
+          regex_patterns: string[];
+      };
 
 // the same as custom words, but separate to allow divergence
-export interface AutomodUserProfileRuleMetadata {
-    allow_list: string[];
-    keyword_filter: string[];
-    regex_patterns: string[];
-}
+export type AutomodUserProfileRuleMetadata =
+    | {
+          allow_list?: string[];
+          keyword_filter: string[];
+          regex_patterns?: string[];
+      }
+    | {
+          allow_list?: string[];
+          keyword_filter?: string[];
+          regex_patterns: string[];
+      };
 
 export enum AutomodRuleEventType {
     MESSAGE_SEND = 1,
@@ -101,7 +132,7 @@ export enum AutomodRuleActionType {
 export type AutomodAction =
     | {
           type: AutomodRuleActionType.BLOCK_MESSAGE;
-          metadata: { custom_message?: string };
+          metadata?: { custom_message?: string };
       }
     | {
           type: AutomodRuleActionType.SEND_ALERT_MESSAGE;
@@ -113,7 +144,7 @@ export type AutomodAction =
       }
     | {
           type: AutomodRuleActionType.QUARANTINE_USER;
-          metadata: { duration_seconds: number };
+          metadata?: never;
       };
 
 // TODO
