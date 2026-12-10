@@ -91,7 +91,7 @@ router.post("/", route({}), async (req: Request, res: Response) => {
     if (body.type === InteractionType.ApplicationCommand || body.type === InteractionType.MessageComponent || body.type === InteractionType.ModalSubmit) {
         interactionData.data = body.data;
         const typedData: InteractionData = interactionData.data as InteractionData;
-        typedData.resolved = await resolveInteractionDataRecursive(typedData.options, { guild_id: body.guild_id ?? null, channel_id: body.channel_id });
+        typedData.resolved = await resolveInteractionDataRecursive(typedData.options, { guild_id: body.guild_id ?? null, channel_id: body.channel_id, user_id: req.user_id });
     }
 
     if (body.type != InteractionType.Ping) {
@@ -186,7 +186,10 @@ router.post("/", route({}), async (req: Request, res: Response) => {
     res.sendStatus(204);
 });
 
-async function resolveInteractionDataRecursive(opts: ApplicationCommandOption[], scope: { guild_id: string | null; channel_id: string }): Promise<InteractionResolvedData> {
+async function resolveInteractionDataRecursive(
+    opts: ApplicationCommandOption[],
+    scope: { guild_id: string | null; channel_id: string; user_id: string },
+): Promise<InteractionResolvedData> {
     const res: InteractionResolvedData = {};
     for (const opt of opts) {
         switch (opt.type) {
@@ -208,6 +211,7 @@ async function resolveInteractionDataRecursive(opts: ApplicationCommandOption[],
                 if ("value" in opt && !(<string>opt.value in res.channels)) {
                     if (scope.guild_id == null && opt.value != scope.channel_id) throw new Error("Cannot resolve other channels in non-guild context.");
                     const channel = await Channel.findOneOrFail({ where: { guild_id: scope.guild_id ?? IsNull(), id: opt.value as string } });
+                    (await channel.getUserPermissions({ user_id: scope.user_id })).hasThrow("VIEW_CHANNEL");
                     res.channels[opt.value as string] = channel.toJSON();
                 }
                 break;
