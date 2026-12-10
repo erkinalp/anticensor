@@ -223,27 +223,43 @@ export class JwtKeypairManager {
         }
 
         this.isLocked = true;
+        let releaseFilesystemLock: (() => Promise<void>) | undefined;
         try {
             let privateKey: crypto.KeyObject;
             let publicKey: crypto.KeyObject;
 
-            if (existsSync("jwt.key") && existsSync("jwt.key.pub")) {
+            const readKeypair = async () => {
                 const [loadedPrivateKey, loadedPublicKey] = await Promise.all([fs.readFile("jwt.key"), fs.readFile("jwt.key.pub")]);
+                return [crypto.createPrivateKey(loadedPrivateKey), crypto.createPublicKey(loadedPublicKey)] as const;
+            };
 
-                privateKey = crypto.createPrivateKey(loadedPrivateKey);
-                publicKey = crypto.createPublicKey(loadedPublicKey);
+            if (existsSync("jwt.key") && existsSync("jwt.key.pub")) {
+                [privateKey, publicKey] = await readKeypair();
             } else {
-                console.log("[JWT] Generating new keypair:", path.resolve("jwt.key"), "- PWD:", process.cwd());
-                const res = crypto.generateKeyPairSync("ec", {
-                    namedCurve: "secp521r1",
-                });
-                privateKey = res.privateKey;
-                publicKey = res.publicKey;
+                releaseFilesystemLock = await this.acquireFilesystemLock();
+                try {
+                    if (existsSync("jwt.key") && existsSync("jwt.key.pub")) {
+                        [privateKey, publicKey] = await readKeypair();
+                    } else {
+                        console.log("[JWT] Generating new keypair:", path.resolve("jwt.key"), "- PWD:", process.cwd());
+                        const res = crypto.generateKeyPairSync("ec", {
+                            namedCurve: "secp521r1",
+                        });
+                        privateKey = res.privateKey;
+                        publicKey = res.publicKey;
 
-                await Promise.all([
-                    fs.writeFile("jwt.key", privateKey.export({ format: "pem", type: "sec1" })),
-                    fs.writeFile("jwt.key.pub", publicKey.export({ format: "pem", type: "spki" })),
-                ]);
+                        const suffix = `.${process.pid}.${Date.now()}.tmp`;
+                        await Promise.all([
+                            fs.writeFile(`jwt.key${suffix}`, privateKey.export({ format: "pem", type: "sec1" })),
+                            fs.writeFile(`jwt.key.pub${suffix}`, publicKey.export({ format: "pem", type: "spki" })),
+                        ]);
+                        await fs.rename(`jwt.key${suffix}`, "jwt.key");
+                        await fs.rename(`jwt.key.pub${suffix}`, "jwt.key.pub");
+                    }
+                } finally {
+                    await releaseFilesystemLock();
+                    releaseFilesystemLock = undefined;
+                }
             }
 
             const fingerprint = crypto
@@ -263,6 +279,33 @@ export class JwtKeypairManager {
             console.error(`[JwtKeypairManager] Initialization failed:`, e);
         } finally {
             this.isLocked = false;
+        }
+    }
+
+    private static async acquireFilesystemLock(): Promise<() => Promise<void>> {
+        const lockPath = "jwt.key.lock";
+        const lockToken = `${process.pid}:${Date.now()}:${crypto.randomBytes(8).toString("hex")}`;
+        const lockSw = Stopwatch.startNew();
+
+        while (true) {
+            try {
+                await fs.writeFile(lockPath, lockToken, { flag: "wx" });
+                return async () => {
+                    const contents = await fs.readFile(lockPath, "utf8").catch(() => undefined);
+                    if (contents === lockToken) await fs.unlink(lockPath).catch(() => undefined);
+                };
+            } catch (e) {
+                if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+
+                const stat = await fs.stat(lockPath).catch(() => undefined);
+                if (stat && Date.now() - stat.mtimeMs > 30_000) {
+                    console.warn("[JWT] Removing stale keypair lock");
+                    await fs.unlink(lockPath).catch(() => undefined);
+                    continue;
+                }
+                if (lockSw.elapsed().totalSeconds > 35) throw new Error("[JwtKeypairManager] Timed out waiting for the filesystem keypair lock");
+                await sleep(50);
+            }
         }
     }
 
