@@ -18,7 +18,7 @@
 
 import { Request, Response, Router } from "express";
 import { route } from "@spacebar/api/middlewares";
-import { Message } from "@spacebar/database";
+import { Channel, Message } from "@spacebar/database";
 import { Config } from "@spacebar/util";
 import { PreloadMessagesRequestSchema, PublicMessageListResponse } from "@spacebar/schemas";
 
@@ -48,12 +48,24 @@ router.post(
 
         const messages = (
             await Promise.all(
-                body.channels.map((channelId) =>
-                    Message.findOne({
+                body.channels.map(async (channelId) => {
+                    const channel = await Channel.findOneOrFail({ where: { id: channelId }, relations: { recipients: true } });
+                    (await channel.getUserPermissions({ user: req.user })).hasThrow("VIEW_CHANNEL");
+                    return Message.findOne({
                         where: { channel_id: channelId },
                         order: { timestamp: "DESC" },
-                    }),
-                ),
+                        relations: {
+                            author: true,
+                            webhook: true,
+                            application: true,
+                            mentions: true,
+                            mention_roles: true,
+                            mention_channels: true,
+                            sticker_items: true,
+                            attachments: true,
+                        },
+                    });
+                }),
             )
         ).filter((x) => x !== null) as Message[];
 

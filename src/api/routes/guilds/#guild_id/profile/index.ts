@@ -79,7 +79,7 @@ router.patch(
             data: { ...member, roles: member.roles.map((x) => x.id) },
         } satisfies GuildMemberUpdateEvent);
 
-        res.json(member);
+        res.json(member.toPublicMember());
     },
 );
 

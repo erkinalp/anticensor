@@ -1,0 +1,127 @@
+/*
+	Spacebar: A FOSS re-implementation and extension of the Discord.com backend.
+	Copyright (C) 2026 Spacebar and Spacebar Contributors
+
+	This program is free software: you can redistribute it and/or modify
+	it under the terms of the GNU Affero General Public License as published
+	by the Free Software Foundation, either version 3 of the License, or
+	(at your option) any later version.
+
+	This program is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU Affero General Public License for more details.
+
+	You should have received a copy of the GNU Affero General Public License
+	along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+import { route } from "@spacebar/api/middlewares";
+import { verifyWebAuthnToken, WebAuthn, unsafeMakeToken } from "@spacebar/util";
+import { BackupCode, SecurityKey, User } from "@spacebar/database";
+import { Request, Response, Router } from "express";
+import { ExpectedAssertionResult } from "fido2-lib";
+import { HTTPError } from "lambert-server/HTTPError";
+import { MFAFinishSchema } from "@spacebar/schemas";
+import { verifyToken } from "node-2fa";
+import bcrypt from "bcrypt";
+import crypto from "node:crypto";
+
+const router = Router({ mergeParams: true });
+
+function toArrayBuffer(buf: Buffer) {
+    const ab = new ArrayBuffer(buf.length);
+    const view = new Uint8Array(ab);
+    for (let i = 0; i < buf.length; ++i) {
+        view[i] = buf[i];
+    }
+    return ab;
+}
+
+router.post(
+    "/",
+    route({
+        requestBody: "MFAFinishSchema",
+        permission: null,
+    }),
+    async (req: Request, res: Response) => {
+        const { mfa_type, data, ticket } = req.body as MFAFinishSchema;
+
+        const user = await User.findOneOrFail({
+            where: {
+                totp_last_ticket: ticket,
+            },
+            select: { id: true, totp_secret: true, data: true },
+            relations: { settings: true },
+        });
+
+        switch (mfa_type) {
+            case "webauthn": {
+                if (!WebAuthn.fido2) throw new Error("WebAuthn not enabled");
+                const ret = await verifyWebAuthnToken(ticket);
+                if (!ret) throw new HTTPError(req.t("auth:login.INVALID_TOTP_CODE"), 60008);
+
+                const clientAttestationResponse = JSON.parse(data);
+                if (!clientAttestationResponse.rawId) throw new HTTPError("Missing rawId", 400);
+
+                clientAttestationResponse.rawId = toArrayBuffer(Buffer.from(clientAttestationResponse.rawId, "base64url"));
+
+                const securityKey = await SecurityKey.findOneOrFail({
+                    where: {
+                        key_id: Buffer.from(clientAttestationResponse.rawId, "base64url").toString("base64"),
+                        user_id: user.id,
+                    },
+                });
+
+                const assertionExpectations: ExpectedAssertionResult = JSON.parse(Buffer.from(clientAttestationResponse.response.clientDataJSON, "base64").toString());
+
+                const authnResult = await WebAuthn.fido2.assertionResult(clientAttestationResponse, {
+                    ...assertionExpectations,
+                    factor: "second",
+                    publicKey: securityKey.public_key,
+                    prevCounter: securityKey.counter,
+                    userHandle: securityKey.key_id,
+                });
+
+                securityKey.counter = authnResult.authnrData.get("counter");
+                await securityKey.save();
+                break;
+            }
+            case "totp": {
+                const ret = verifyToken(user.totp_secret || "", data);
+                if (!ret || ret.delta != 0) throw new HTTPError(req.t("auth:login.INVALID_TOTP_CODE"), 60008);
+                break;
+            }
+            case "password": {
+                if (!ticket.endsWith("-password")) throw new HTTPError("password isn't allowed");
+                const same_password = await bcrypt.compare(data, user.data.hash || "");
+                if (!same_password) throw new HTTPError("bad password");
+                break;
+            }
+            case "backup": {
+                const backup = await BackupCode.findOneOrFail({
+                    where: {
+                        code: crypto.hash("SHA256", data),
+                        expired: false,
+                        consumed: false,
+                        user_id: user.id,
+                    },
+                });
+                backup.expired = true;
+                await backup.save();
+                break;
+            }
+            case "sms":
+                throw new HTTPError("SMS is not supported");
+            default:
+                mfa_type satisfies never;
+        }
+        await User.update({ id: user.id }, { totp_last_ticket: "" });
+
+        res.json({
+            token: await unsafeMakeToken(user.id, undefined),
+        });
+    },
+);
+
+export default router;

@@ -17,44 +17,22 @@
 */
 
 import { Request, Response, Router } from "express";
-
+import { FindOptionsWhere, In } from "typeorm";
 import { route } from "@spacebar/api/middlewares";
 import { Application, ApplicationCommand, Guild, Member } from "@spacebar/database";
-import { In } from "typeorm";
-import { FieldErrors, Snowflake, checkCommand } from "@spacebar/util";
-import { ApplicationCommandCreateSchema, ApplicationCommandSchema } from "@spacebar/schemas";
+import { Snowflake, checkCommand } from "@spacebar/util";
+import { ApplicationCommandCreateSchema, ApplicationCommandListResponse } from "@spacebar/schemas";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({}), async (req: Request, res: Response) => {
-    const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
-
-    if (!applicationExists) {
-        res.status(404).send({ code: 404, message: "Unknown application" });
-        return;
-    }
-
-    const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
-
-    //TODO this seems like it's just informing bots when a guild id does not exist, it should likely just error that the member does not exist.
-    if (!guildExists) {
-        res.status(404).send({ code: 404, message: "Unknown Server" });
-        return;
-    }
-
-    if (!(await Member.exists({ where: { id: req.params.application_id as string, guild_id: req.params.guild_id as string } }))) {
-        res.status(401).send({ code: 401, message: "Missing Access" });
-        return;
-    }
-
-    const command = await ApplicationCommand.find({ where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string } });
-    res.send(command);
-});
-
-router.post(
+router.get(
     "/",
     route({
-        requestBody: "ApplicationCommandCreateSchema",
+        responses: {
+            200: {
+                body: "ApplicationCommandResponse",
+            },
+        },
     }),
     async (req: Request, res: Response) => {
         const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
@@ -66,7 +44,41 @@ router.post(
 
         const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
 
-        //TODO this seems like it's just informing bots when a guild id does not exist, it should likely just error that the member does not exist.
+        if (!guildExists) {
+            res.status(404).send({ code: 404, message: "Unknown Server" });
+            return;
+        }
+
+        if (!(await Member.exists({ where: { id: req.params.application_id as string, guild_id: req.params.guild_id as string } }))) {
+            res.status(401).send({ code: 401, message: "Missing Access" });
+            return;
+        }
+
+        const command = await ApplicationCommand.find({ where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string } });
+        res.send(command);
+    },
+);
+
+router.post(
+    "/",
+    route({
+        requestBody: "ApplicationCommandCreateSchema",
+        responses: {
+            200: {
+                body: "ApplicationCommandResponse",
+            },
+        },
+    }),
+    async (req: Request, res: Response) => {
+        const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
+
+        if (!applicationExists) {
+            res.status(404).send({ code: 404, message: "Unknown application" });
+            return;
+        }
+
+        const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
+
         if (!guildExists) {
             res.status(404).send({ code: 404, message: "Unknown Server" });
             return;
@@ -79,7 +91,10 @@ router.post(
 
         const body = req.body as ApplicationCommandCreateSchema;
 
-        const commandForDb = checkCommand(body, req.params.application_id as string);
+        const commandForDb = {
+            ...checkCommand(body, req.params.application_id as string),
+            guild_id: req.params.guild_id as string,
+        };
 
         const commandExists = await ApplicationCommand.exists({
             where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, name: body.name.trim() },
@@ -89,7 +104,10 @@ router.post(
             await ApplicationCommand.update({ application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, name: body.name.trim() }, commandForDb);
         } else {
             commandForDb.id = Snowflake.generate(); // Have to be done that way so the id doesn't change
-            await ApplicationCommand.save({ ...commandForDb, guild_id: req.params.guild_id as string });
+            await ApplicationCommand.save({
+                ...commandForDb,
+                application_id: req.params.application_id as string,
+            });
         }
 
         res.send(body);
@@ -100,6 +118,11 @@ router.put(
     "/",
     route({
         requestBody: "BulkApplicationCommandCreateSchema",
+        responses: {
+            200: {
+                body: "ApplicationCommandListResponse",
+            },
+        },
     }),
     async (req: Request, res: Response) => {
         const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
@@ -110,7 +133,7 @@ router.put(
         }
 
         const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
-        //TODO this seems like it's just informing bots when a guild id does not exist, it should likely just error that the member does not exist.
+
         if (!guildExists) {
             res.status(404).send({ code: 404, message: "Unknown Server" });
             return;
@@ -126,32 +149,47 @@ router.put(
         // Remove commands not present in array
         const applicationCommands = await ApplicationCommand.find({ where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string } });
 
-        const commandNamesInArray = new Set(body.map((c) => c.name));
-        const commandsNotInArray = applicationCommands.filter((c) => !commandNamesInArray.has(c.name));
+        const commandNamesInArray = body.map((c) => c.name);
+        const commandsNotInArray = applicationCommands.filter((c) => !commandNamesInArray.includes(c.name));
 
-        await ApplicationCommand.delete({
-            application_id: req.params.application_id as string,
-            guild_id: req.params.guild_id as string,
-            id: In(commandsNotInArray.map(({ id }) => id)),
-        });
+        if (commandsNotInArray.length) {
+            await ApplicationCommand.delete({
+                application_id: req.params.application_id as string,
+                guild_id: req.params.guild_id as string,
+                id: In(commandsNotInArray.map(({ id }) => id)),
+            });
+        }
+        const resultingCommands: ApplicationCommand[] = [];
 
-        await Promise.all(
-            body.map(async (command) => {
-                const commandForDb = checkCommand(command, req.params.application_id as string);
-                const commandExists = commandNamesInArray.has(command.name);
-                if (commandExists) {
-                    await ApplicationCommand.update(
-                        { application_id: req.params.application_id as string, name: command.name.trim(), guild_id: req.params.guild_id as string },
-                        commandForDb,
-                    );
-                } else {
-                    commandForDb.id = Snowflake.generate(); // Have to be done that way so the id doesn't change
-                    await ApplicationCommand.save({ ...commandForDb, guild_id: req.params.guild_id as string });
-                }
-            }),
-        );
+        for (const command of body) {
+            const commandForDb = {
+                ...checkCommand(command, req.params.application_id as string),
+                guild_id: req.params.guild_id as string,
+            };
 
-        res.send(body);
+            const commandKey: FindOptionsWhere<ApplicationCommand> = {
+                application_id: req.params.application_id as string,
+                guild_id: req.params.guild_id as string,
+                name: command.name,
+            };
+
+            const commandExists = await ApplicationCommand.exists({ where: commandKey });
+
+            if (commandExists) {
+                await ApplicationCommand.update(commandKey, commandForDb);
+            } else {
+                commandForDb.id = Snowflake.generate(); // Have to be done that way so the id doesn't change
+                await ApplicationCommand.save({
+                    ...commandForDb,
+                    application_id: req.params.application_id as string,
+                });
+            }
+
+            const resultingCommand = await ApplicationCommand.findOneOrFail({ where: commandKey });
+            resultingCommands.push(resultingCommand);
+        }
+
+        res.send(resultingCommands.map((c) => c.toApplicationCommandResponse()) satisfies ApplicationCommandListResponse);
     },
 );
 

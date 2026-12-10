@@ -18,12 +18,16 @@
 
 export interface ApplicationAuthorizeSchema {
     authorize: boolean;
-    guild_id: string;
-    permissions: string;
+    guild_id?: string;
+    permissions?: string;
     captcha_key?: string;
     /**
      * @minLength 6
      * @maxLength 6
      */
     code?: string; // 2fa code
+}
+
+export interface OAuthSchema {
+    token: string;
 }

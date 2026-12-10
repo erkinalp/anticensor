@@ -17,7 +17,7 @@
 */
 
 export class ApplicationLimits {
-    maxEmojis: number = 100;
+    maxEmojis: number = 1000;
     maxEmojiNameLength: number = 32;
     maxStickerNameLength: number = 30;
     maxApplicationNameLength: number = 32;
@@ -30,4 +30,10 @@ export class ApplicationLimits {
     maxScheduledEventDescriptionLength: number = 1000;
     maxForumTagNameLength: number = 20;
     maxDiscriminatorLength: number = 4;
+    maxTesters: number = 50;
+    commandLimits: CommandLimits = new CommandLimits();
+}
+
+export class CommandLimits {
+    maxNameLength: number = 32;
 }

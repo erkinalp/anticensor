@@ -17,6 +17,7 @@
 */
 
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany, OneToOne, RelationId } from "typeorm";
+import { ApplicationCommandIndexApplication } from "@spacebar/schemas";
 import { BaseClass } from "./BaseClass";
 import { Team } from "./Team";
 import { User } from "./User";
@@ -123,6 +124,13 @@ export class Application extends BaseClass {
     @Column({ nullable: true })
     custom_install_url?: string;
 
+    @Column({ nullable: true, select: false })
+    secret?: string;
+
+    isAuthed(user: string) {
+        return this.owner.id === user;
+    }
+
     //just for us
 
     //@Column({ type: "varchar", array: true, nullable: true })
@@ -148,4 +156,18 @@ export class Application extends BaseClass {
         onDelete: "CASCADE",
     })
     emojis: Emoji[];
+
+    toCommandIndexApplication(): ApplicationCommandIndexApplication {
+        return {
+            id: this.id,
+            name: this.name,
+            description: this.description,
+            icon: this.icon ?? null,
+            permissions: undefined, // TODO
+            bot: this.bot?.toPartialUser(),
+            bot_id: this.bot?.id ?? this.id, // TODO HACK: this is uh, an assumption as bot users are created with the app's id
+            flags: this.flags.toString(),
+            embedded_activity_config: undefined,
+        } satisfies ApplicationCommandIndexApplication;
+    }
 }

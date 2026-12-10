@@ -61,8 +61,8 @@ router.patch(
     async (req: Request, res: Response) => {
         const body = req.body as UserGuildSettingsSchema;
         if (body.channel_overrides) {
-            const channels = await Channel.count({ where: { id: In(Object.keys(body.channel_overrides)) } });
-            if (channels !== Object.keys(body.channel_overrides).length) throw new HTTPError("Channel does not exist");
+            const channels = await Channel.find({ where: { id: In(Object.keys(body.channel_overrides)), guild_id: req.params.guild_id as string } });
+            if (channels.length != Object.keys(body.channel_overrides).length) throw new HTTPError("Could not find one or more channels.", 404);
         }
 
         const member = await Member.findOneOrFail({

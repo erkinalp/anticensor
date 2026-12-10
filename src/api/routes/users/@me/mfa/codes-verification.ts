@@ -17,6 +17,7 @@
 */
 
 import { Request, Response, Router } from "express";
+import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { BackupCode, generateMfaBackupCodes, User } from "@spacebar/database";
 import { DiscordApiErrors } from "@spacebar/util";
@@ -57,18 +58,11 @@ router.post(
             codes = generateMfaBackupCodes(req.user_id);
             await Promise.all(codes.map((x) => x.save()));
         } else {
-            codes = await BackupCode.find({
-                where: {
-                    user: {
-                        id: req.user_id,
-                    },
-                    expired: false,
-                },
-            });
+            throw new HTTPError("Backup codes cannot be recovered after they are generated", 400);
         }
 
         return res.json({
-            backup_codes: codes.map((x) => ({ ...x, expired: undefined })),
+            backup_codes: codes.map((x) => x.toJSON()),
         });
     },
 );

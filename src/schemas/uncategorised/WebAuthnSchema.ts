@@ -34,3 +34,9 @@ export interface WebAuthnTotpSchema {
     code: string;
     ticket: string;
 }
+
+export interface MFAFinishSchema {
+    ticket: string;
+    mfa_type: "totp" | "sms" | "backup" | "webauthn" | "password";
+    data: string;
+}

@@ -25,6 +25,7 @@ import { EmbedCache, Message } from "@spacebar/database";
 import { sleep, arrayDistinctBy, arrayGroupBy, normalizeUrl } from "@spacebar/extensions";
 import { Config, emitEvent, MessageFlags, MessageUpdateEvent, OrmUtils } from "@spacebar/util";
 import { Embed, EmbedImage, EmbedType } from "@spacebar/schemas";
+import { handleUrl, OEmbedLink } from "./oembed.js";
 
 export function getDefaultFetchOptions(): RequestInit {
     return {
@@ -38,7 +39,7 @@ export function getDefaultFetchOptions(): RequestInit {
     };
 }
 
-const makeEmbedImage = (url: string | undefined, width: number | undefined, height: number | undefined): Required<EmbedImage> | undefined => {
+export const makeEmbedImage = (url: string | undefined, width: number | undefined, height: number | undefined): Required<EmbedImage> | undefined => {
     if (!url || !width || !height) return undefined;
     return {
         url,
@@ -89,6 +90,24 @@ const tryParseInt = (str: string | undefined) => {
     }
 };
 
+const getAmazonImage = ($: cheerio.CheerioAPI) => {
+    const imgElem = $("#landingImage") || $("#imgBlkFront") || $(".a-dynamic-image");
+    if (!imgElem) return undefined;
+
+    // these seem to always be highest res
+    if (imgElem.attr("data-old-hires")) return imgElem.attr("data-old-hires");
+
+    // ... but idk if they're always available
+    const dynAttr = imgElem.attr("data-a-dynamic-image");
+    if (dynAttr) {
+        const dynAttrCt: Record<string, [number, number]> = JSON.parse(dynAttr);
+        return Object.keys(dynAttrCt).sort((a, b) => dynAttrCt[b][0] - dynAttrCt[a][0])[0];
+    }
+
+    // just in case amazon changes something
+    return imgElem.attr("src") || undefined;
+};
+
 export const getMetaDescriptions = (text: string) => {
     const $ = cheerio.load(text);
 
@@ -106,6 +125,7 @@ export const getMetaDescriptions = (text: string) => {
         url: getMeta($, "og:url"),
         youtube_embed: getMeta($, "og:video:secure_url"),
         site_name: getMeta($, "og:site_name"),
+        amazon_image: getAmazonImage($),
 
         $,
     };
@@ -162,21 +182,39 @@ export const EmbedHandlers: {
 } = {
     // the url does not have a special handler
     default: async (url: URL) => {
+        const readOEmbedLinkHeader = async (headers: Headers) => {
+            const link = headers.get("link");
+            if (!link) return null;
+            const oembedUrl = link.match(/^<(?<link>.*)>.*type="application\/json\+oembed"/m)?.groups?.link;
+            if (!oembedUrl || !URL.canParse(oembedUrl)) return null;
+            return OEmbedLink(new URL(oembedUrl), url);
+        };
+
         const type = await fetch(url, {
             ...getDefaultFetchOptions(),
             method: "HEAD",
         });
+        const headerEmbed = await readOEmbedLinkHeader(type.headers);
+        if (headerEmbed) return headerEmbed;
         if (type.headers.get("content-type")?.indexOf("image") !== -1) return await genericImageHandler(url);
 
         const response = await doFetch(url);
         if (!response) return null;
+        const responseHeaderEmbed = await readOEmbedLinkHeader(response.headers);
+        if (responseHeaderEmbed) return responseHeaderEmbed;
 
         const text = await response.text();
         const metas = getMetaDescriptions(text);
+        const oembedLink = metas.$("link[rel='alternate'][type='application/json+oembed']").first().attr("href");
+        if (oembedLink && URL.canParse(oembedLink)) {
+            const discovered = await OEmbedLink(new URL(oembedLink), url);
+            if (discovered) return discovered;
+        }
 
         // TODO: handle video
 
         if (!metas.image) metas.image = metas.image_fallback;
+        if (!metas.image) metas.image = metas.amazon_image;
 
         if (metas.image && (!metas.width || !metas.height)) {
             metas.image = new URL(metas.image, url).toString();
@@ -534,7 +572,7 @@ export const EmbedHandlers: {
 const LINK_REGEX = /<?https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)>?/g;
 
 export function getMessageContentUrls(message: Message) {
-    const content = message.content?.replace(/ *`[^)]*` */g, ""); // remove markdown
+    const content = message.content?.replace(/ *`[^`]*` */g, "")?.replace(/ *\|\|(\|?[^|])*\|\| */g, ""); // remove markdown
 
     return content?.match(LINK_REGEX) ?? [];
 }
@@ -627,11 +665,12 @@ export async function getOrUpdateEmbedCache(urls: string[], cb?: (url: string, e
     return embeds;
 }
 
-async function generateEmbedSingle(link: string, cb?: (url: string, embeds: Embed[]) => Promise<void>): Promise<EmbedCache | null> {
+export async function generateEmbedSingle(link: string, cb?: (url: string, embeds: Embed[]) => Promise<void>): Promise<EmbedCache | null> {
     const url = new URL(link);
     const handler = url.hostname === new URL(Config.get().cdn.endpointPublic!).hostname ? EmbedHandlers["self"] : (EmbedHandlers[url.hostname] ?? EmbedHandlers["default"]);
     try {
-        let res = await handler(url);
+        if (Config.get().embeds.blackList.includes(url.hostname)) return null;
+        let res = (await handleUrl(url)) ?? (await handler(url));
         if (!res) return null;
         if (!Array.isArray(res)) res = [res];
 

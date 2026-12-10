@@ -18,10 +18,11 @@
 
 import { Request } from "express";
 import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, OneToOne, RelationId } from "typeorm";
-import { Config, Email, FieldErrors, Snowflake } from "@spacebar/util";
+import { checkToken, Config, Email, FieldErrors, generateWebAuthnTicket, Snowflake, WebAuthn } from "@spacebar/util";
 import { Stopwatch, trimSpecial, Random } from "@spacebar/extensions";
 import { BaseClass } from "./BaseClass";
 import { AvatarDecoration } from "./AvatarDecoration";
+import { BackupCode } from "./BackupCodes";
 import { Channel } from "./Channel";
 import { ConnectedAccount } from "./ConnectedAccount";
 import { Member } from "./Member";
@@ -42,6 +43,7 @@ import {
     UserPrivate,
 } from "@spacebar/schemas";
 import { JsonNumber } from "@spacebar/util/util/Decorators";
+import crypto from "node:crypto";
 
 @Entity({
     name: "users",
@@ -205,6 +207,107 @@ export class User extends BaseClass {
     @Column({ type: "int8", nullable: true })
     @RelationId((user: User) => user.avatar_decoration)
     avatar_decoration_id?: string;
+
+    async verifyMFA(
+        token: string | number,
+        password = false,
+    ): Promise<
+        | false
+        | {
+              methods: {
+                  type: string;
+                  challenge?: string;
+                  backup_codes_allowed?: boolean;
+              }[];
+              ticket: string;
+          }
+    > {
+        let iat: number;
+        const methods = [] as {
+            type: string;
+            challenge?: string;
+            backup_codes_allowed?: boolean;
+        }[];
+
+        if (this.webauthn_enabled) {
+            methods.push({
+                type: "webauthn",
+            });
+        }
+
+        if (this.totp_secret) {
+            methods.push({
+                type: "totp",
+            });
+        }
+
+        let pword = false;
+
+        if (password && !methods.length) {
+            pword = true;
+            methods.push({
+                type: "password",
+            });
+        }
+
+        if (typeof token === "string") {
+            const c = await checkToken(token, {
+                sessionLess: true,
+            });
+            if (c.user.id !== this.id) return false;
+            iat = c.decoded.iat;
+        } else {
+            if (methods.length === 0) return false;
+            iat = token;
+        }
+
+        if (iat + 300 > Date.now() / 1000) {
+            return false;
+        }
+        const webauth = methods.find((_) => _.type === "webauthn");
+        let ticket: string;
+        if (webauth && WebAuthn.fido2) {
+            const options = await WebAuthn.fido2.assertionOptions();
+            const challenge = JSON.stringify({
+                publicKey: {
+                    ...options,
+                    challenge: Buffer.from(options.challenge).toString("base64"),
+                    allowCredentials: this.security_keys.map((x) => ({
+                        id: x.key_id,
+                        type: "public-key",
+                    })),
+                    transports: ["usb", "ble", "nfc"],
+                    timeout: 60000,
+                },
+            });
+
+            ticket = await generateWebAuthnTicket(challenge);
+            webauth.challenge = challenge;
+        } else {
+            ticket = crypto.randomBytes(40).toString("hex") + (pword ? "-password" : "");
+        }
+
+        const backups = methods.find((_) => _.type === "totp");
+        if (backups) {
+            backups.backup_codes_allowed = await BackupCode.exists({
+                where: {
+                    user: {
+                        id: this.id,
+                    },
+                    expired: false,
+                },
+            });
+            if (backups.backup_codes_allowed) {
+                methods.push({
+                    type: "backup",
+                });
+            }
+        }
+        this.totp_last_ticket = ticket;
+        this.save();
+
+        return { methods, ticket };
+    }
 
     // TODO: I don't like this method?
     validate() {

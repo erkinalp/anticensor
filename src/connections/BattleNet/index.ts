@@ -16,7 +16,6 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import wretch from "wretch";
 import { ConnectedAccount } from "@spacebar/database";
 import { Connection, ConnectionLoader, DiscordApiErrors } from "@spacebar/util";
 
@@ -47,7 +46,7 @@ export default class BattleNetConnection extends Connection {
     settings: BattleNetSettings = new BattleNetSettings();
 
     init(): void {
-        this.icon_url = "https://simpleicons.org/icons/battledotnet.svg";
+        this.icon_url = "https://cdn.simpleicons.org/battledotnet";
         this.settings = ConnectionLoader.getConnectionConfig<BattleNetSettings>(this.id, this.settings);
 
         if (this.settings.enabled && (!this.settings.clientId || !this.settings.clientSecret)) throw new Error(`Invalid settings for connection ${this.id}`);
@@ -76,44 +75,42 @@ export default class BattleNetConnection extends Connection {
     async exchangeCode(state: string, code: string): Promise<ConnectedAccountCommonOAuthTokenResponse> {
         this.validateState(state);
 
-        const url = this.getTokenUrl();
+        const url = new URL(this.getTokenUrl());
+        url.searchParams.set("grant_type", "authorization_code");
+        url.searchParams.set("code", code);
+        url.searchParams.set("client_id", this.settings.clientId as string);
+        url.searchParams.set("client_secret", this.settings.clientSecret as string);
+        url.searchParams.set("redirect_uri", this.getRedirectUri());
 
-        return wretch(url.toString())
-            .headers({
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
                 Accept: "application/json",
-            })
-            .body(
-                new URLSearchParams({
-                    grant_type: "authorization_code",
-                    code: code,
-                    client_id: this.settings.clientId as string,
-                    client_secret: this.settings.clientSecret as string,
-                    redirect_uri: this.getRedirectUri(),
-                }),
-            )
-            .post()
-            .json<ConnectedAccountCommonOAuthTokenResponse>()
-            .catch((e) => {
-                console.error(e);
-                throw DiscordApiErrors.GENERAL_ERROR;
-            });
+            },
+        }).catch((e) => {
+            console.error(e);
+            throw DiscordApiErrors.GENERAL_ERROR;
+        });
+        return (await response.json()) as ConnectedAccountCommonOAuthTokenResponse;
     }
 
     async getUser(token: string): Promise<BattleNetConnectionUser> {
-        const url = new URL(this.userInfoUrl);
-        return wretch(url.toString())
-            .headers({
+        const response = await fetch(this.userInfoUrl, {
+            headers: {
                 Authorization: `Bearer ${token}`,
-            })
-            .get()
-            .json<BattleNetConnectionUser>()
-            .catch((e) => {
-                console.error(e);
-                throw DiscordApiErrors.GENERAL_ERROR;
-            });
+            },
+        }).catch((e) => {
+            console.error(e);
+            throw DiscordApiErrors.GENERAL_ERROR;
+        });
+        return (await response.json()) as BattleNetConnectionUser;
     }
 
     async handleCallback(params: ConnectionCallbackSchema): Promise<ConnectedAccount | null> {
+        return this.handleCallbackGet(params as unknown as Record<string, string>);
+    }
+
+    async handleCallbackGet(params: Record<string, string>): Promise<ConnectedAccount | null> {
         const { state, code } = params;
         if (!code) throw new Error("No code provided");
 
@@ -128,7 +125,7 @@ export default class BattleNetConnection extends Connection {
         return await this.createConnection({
             user_id: userId,
             external_id: userInfo.id.toString(),
-            friend_sync: params.friend_sync,
+            friend_sync: params.friend_sync === "true",
             name: userInfo.battletag,
             type: this.id,
         });

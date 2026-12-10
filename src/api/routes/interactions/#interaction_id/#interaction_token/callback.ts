@@ -22,7 +22,7 @@ import { handleComps, sendMessage } from "@spacebar/api/util";
 import { route } from "@spacebar/api/middlewares";
 import { Message, User } from "@spacebar/database";
 import { InteractionCallbacksSchema, InteractionCallbackType, InteractionFailureReason, MessageType } from "@spacebar/schemas";
-import { Config, emitEvent, InteractionSuccessEvent, MessageUpdateEvent, pendingInteractions, InteractionFailureEvent } from "@spacebar/util";
+import { Config, emitEvent, InteractionSuccessEvent, MessageUpdateEvent, pendingInteractions, InteractionFailureEvent, MessageFlags } from "@spacebar/util";
 
 const router = Router({ mergeParams: true });
 
@@ -59,7 +59,7 @@ router.post(
                 // TODO
                 break;
             case InteractionCallbackType.ACKNOWLEDGE:
-                // Deprected
+                // Deprecated
                 break;
             case InteractionCallbackType.CHANNEL_MESSAGE:
                 // TODO
@@ -116,9 +116,38 @@ router.post(
 
                 break;
             }
-            case InteractionCallbackType.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE:
-                // TODO
+            case InteractionCallbackType.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE: {
+                const user = await User.findOneOrFail({ where: { id: interaction.userId } });
+                await sendMessage({
+                    type: MessageType.APPLICATION_COMMAND,
+                    timestamp: new Date(),
+                    application_id: interaction.applicationId,
+                    channel_id: interaction.channelId,
+                    author_id: interaction.applicationId,
+                    nonce: interaction.nonce,
+                    content: "",
+                    flags: Number(MessageFlags.FLAGS.LOADING | ((body.data && body.data.flags) || 0n & MessageFlags.FLAGS.EPHEMERAL ? MessageFlags.FLAGS.EPHEMERAL : 0n)),
+                    // webhook_id: interaction.applicationId, // This one requires a webhook to be created first
+                    interaction: {
+                        id: interactionId,
+                        name: interaction.commandName,
+                        type: 2,
+                        user,
+                    },
+                    interaction_metadata: {
+                        id: interactionId,
+                        type: 2,
+                        user_id: interaction.userId,
+                        user,
+                        authorizing_integration_owners: {
+                            "1": interaction.userId,
+                        },
+                        name: interaction.commandName,
+                        command_type: interaction.commandType,
+                    },
+                });
                 break;
+            }
             case InteractionCallbackType.DEFERRED_UPDATE_MESSAGE:
                 //TODO keep track of state of this
                 interaction.timeout = setTimeout(() => {
@@ -162,10 +191,17 @@ router.post(
                     if (body.data.content && body.data.content.length > Config.get().limits.message.maxCharacters) {
                         throw new HTTPError("Content length over max character limit");
                     }
-                    message.embeds = body.data.embeds || [];
+                    const usesComponentsV2 = (message.flags ?? 0) & Number(MessageFlags.FLAGS.IS_COMPONENTS_V2);
+                    if (usesComponentsV2 && (Object.keys(body.data).length !== 1 || !body.data.components)) {
+                        throw new HTTPError("Components v2 messages can't contain anything other than components", 400);
+                    }
+
                     const handle = body.data.components ? handleComps(body.data.components, message.flags) : undefined;
                     await handle?.(message.id, message.author as User, message.channel);
-                    message.components = body.data.components;
+                    message.components = body.data.components ?? [];
+                    message.content = body.data.content ?? "";
+                    message.embeds = body.data.embeds ?? [];
+                    message.edited_timestamp = new Date();
                     await message.save();
                     emitEvent({
                         event: "MESSAGE_UPDATE",

@@ -195,7 +195,7 @@ export class Member extends BaseClassWithoutId {
         if (guild.owner_id === user_id) throw new Error("The owner cannot be removed from the guild");
         const member = await Member.findOneOrFail({
             where: { id: user_id, guild_id },
-            relations: { user: true },
+            relations: { user: true, roles: true },
         });
 
         // use promise all to execute all promises at the same time -> save time
@@ -218,11 +218,12 @@ export class Member extends BaseClassWithoutId {
                 data: { guild_id, user: member.user.toPublicUser() },
                 guild_id,
             } satisfies GuildMemberRemoveEvent),
+            ...member.roles.filter((role) => role.tags?.bot_id === member.user.id).map((role) => role.remove()),
         ]);
     }
 
-    static async addRole(user_id: string, guild_id: string, role_id: string) {
-        const [member] = await Promise.all([
+    static async addRole(user_id: string, guild_id: string, role_id: string, allowManaged = false) {
+        const [member, role] = await Promise.all([
             Member.findOneOrFail({
                 where: { id: user_id, guild_id },
                 relations: { user: true, roles: true }, // we don't want to load  the role objects just the ids
@@ -235,10 +236,11 @@ export class Member extends BaseClassWithoutId {
             }),
             Role.findOneOrFail({
                 where: { id: role_id, guild_id },
-                select: { id: true },
+                select: { id: true, managed: true },
             }),
         ]);
-        member.roles.push(Role.create({ id: role_id }));
+        if (role.managed && !allowManaged) return;
+        member.roles.push(role);
 
         await Promise.all([
             member.save(),
@@ -254,8 +256,8 @@ export class Member extends BaseClassWithoutId {
         ]);
     }
 
-    static async removeRole(user_id: string, guild_id: string, role_id: string) {
-        const [member] = await Promise.all([
+    static async removeRole(user_id: string, guild_id: string, role_id: string, allowManaged = false) {
+        const [member, role] = await Promise.all([
             Member.findOneOrFail({
                 where: { id: user_id, guild_id },
                 relations: { user: true, roles: true }, // we don't want to load  the role objects just the ids
@@ -268,6 +270,7 @@ export class Member extends BaseClassWithoutId {
             }),
             Role.findOneOrFail({ where: { id: role_id, guild_id } }),
         ]);
+        if (role.managed && !allowManaged) return;
         member.roles = member.roles.filter((x) => x.id !== role_id);
 
         await Promise.all([
@@ -425,8 +428,8 @@ export class Member extends BaseClassWithoutId {
         const user = await User.getPublicUser(user_id);
         logTrace("Get user");
 
+        await newMember.save(); // TODO: can we somehow insert the roles manually? We have no entity for this... Would skip a few select's
         await Promise.all([
-            newMember.save(), // TODO: can we somehow insert the roles manually? We have no entity for this... Would skip a few select's
             Guild.increment({ id: guild_id }, "member_count", 1),
             emitEvent({
                 event: "GUILD_MEMBER_ADD",

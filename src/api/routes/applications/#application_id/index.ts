@@ -18,7 +18,6 @@
 
 import { Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
-import { verifyToken } from "node-2fa";
 import { route } from "@spacebar/api/middlewares";
 import { Application, Guild, User } from "@spacebar/database";
 import { DiscordApiErrors, FieldErrors, handleFile } from "@spacebar/util";
@@ -61,6 +60,11 @@ router.patch(
                 body: "APIErrorResponse",
             },
         },
+        permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const body = req.body as ApplicationModifySchema;
@@ -71,8 +75,6 @@ router.patch(
         });
 
         if (app.owner.id != req.user_id) throw DiscordApiErrors.ACTION_NOT_AUTHORIZED_ON_APPLICATION;
-
-        if (app.owner.totp_secret && (!req.body.code || verifyToken(app.owner.totp_secret, req.body.code))) throw new HTTPError(req.t("auth:login.INVALID_TOTP_CODE"), 60008);
 
         if (body.name?.trim() == "") {
             throw FieldErrors({
@@ -120,6 +122,11 @@ router.post(
                 body: "APIErrorResponse",
             },
         },
+        permission: null,
+        mfa: {
+            enabled: true,
+            password_fallback: true,
+        },
     }),
     async (req: Request, res: Response) => {
         const app = await Application.findOneOrFail({
@@ -128,7 +135,6 @@ router.post(
         });
         if (app.owner.id != req.user_id) throw DiscordApiErrors.ACTION_NOT_AUTHORIZED_ON_APPLICATION;
 
-        if (app.owner.totp_secret && (!req.body.code || verifyToken(app.owner.totp_secret, req.body.code))) throw new HTTPError(req.t("auth:login.INVALID_TOTP_CODE"), 60008);
         if (app.bot) {
             await User.delete({ id: app.id });
         }

@@ -23,6 +23,7 @@ import { route } from "@spacebar/api/middlewares";
 import { BackupCode, User } from "@spacebar/database";
 import { generateToken } from "@spacebar/util";
 import { TotpSchema } from "@spacebar/schemas";
+import crypto from "node:crypto";
 
 const router = Router({ mergeParams: true });
 
@@ -55,7 +56,7 @@ router.post(
 
         const backup = await BackupCode.findOne({
             where: {
-                code: code,
+                code: crypto.hash("SHA256", code),
                 expired: false,
                 consumed: false,
                 user: { id: user.id },

@@ -17,50 +17,65 @@
 */
 
 import { Request, Response, Router } from "express";
-
+import { FindOptionsWhere, In } from "typeorm";
 import { route } from "@spacebar/api/middlewares";
 import { Application, ApplicationCommand, Guild, Member } from "@spacebar/database";
-import { FieldErrors, Snowflake, checkCommand } from "@spacebar/util";
-import { ApplicationCommandCreateSchema, ApplicationCommandSchema } from "@spacebar/schemas";
+import { Snowflake, checkCommand } from "@spacebar/util";
+import { ApplicationCommandCreateSchema } from "@spacebar/schemas";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({}), async (req: Request, res: Response) => {
-    const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
+router.get(
+    "/",
+    route({
+        responses: {
+            200: {
+                body: "ApplicationCommandResponse",
+            },
+        },
+    }),
+    async (req: Request, res: Response) => {
+        const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
 
-    if (!applicationExists) {
-        res.status(404).send({ code: 404, message: "Unknown application" });
-        return;
-    }
+        if (!applicationExists) {
+            res.status(404).send({ code: 404, message: "Unknown application" });
+            return;
+        }
 
-    const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
-    //TODO this seems like it's just informing bots when a guild id does not exist, it should likely just error that the member does not exist.
-    if (!guildExists) {
-        res.status(404).send({ code: 404, message: "Unknown Server" });
-        return;
-    }
+        const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
 
-    if (!(await Member.exists({ where: { id: req.params.application_id as string, guild_id: req.params.guild_id as string } }))) {
-        res.status(401).send({ code: 401, message: "Missing Access" });
-        return;
-    }
+        if (!guildExists) {
+            res.status(404).send({ code: 404, message: "Unknown Server" });
+            return;
+        }
 
-    const command = await ApplicationCommand.findOne({
-        where: { application_id: req.params.application_id as string, id: req.params.command_id as string, guild_id: req.params.guild_id as string },
-    });
+        if (!(await Member.exists({ where: { id: req.params.application_id as string, guild_id: req.params.guild_id as string } }))) {
+            res.status(401).send({ code: 401, message: "Missing Access" });
+            return;
+        }
 
-    if (!command) {
-        res.status(404).send({ code: 404, message: "Unknown application command" });
-        return;
-    }
+        const command = await ApplicationCommand.findOne({
+            where: { application_id: req.params.application_id as string, id: req.params.command_id as string, guild_id: req.params.guild_id as string },
+        });
 
-    res.send(command);
-});
+        if (!command) {
+            res.status(404).send({ code: 404, message: "Unknown application command" });
+            return;
+        }
+
+        res.send(command.toApplicationCommandResponse(req.user.settings?.locale));
+    },
+);
 
 router.patch(
     "/",
     route({
         requestBody: "ApplicationCommandCreateSchema",
+        responses: {
+            200: {
+                body: "ApplicationCommandResponse",
+            },
+        },
     }),
     async (req: Request, res: Response) => {
         const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
@@ -84,10 +99,61 @@ router.patch(
 
         const body = req.body as ApplicationCommandCreateSchema;
 
-        const commandForDb = checkCommand(body, req.params.application_id as string);
+        const commandForDb = {
+            ...checkCommand(body, req.params.application_id as string),
+            guild_id: req.params.guild_id as string,
+        };
+
+        const commandKey: FindOptionsWhere<ApplicationCommand> = {
+            application_id: req.params.application_id as string,
+            guild_id: req.params.guild_id as string,
+            id: req.params.command_id as string,
+            name: body.name.trim(),
+        };
+
+        const commandExists = await ApplicationCommand.exists({ where: commandKey });
+
+        if (!commandExists) {
+            res.status(404).send({ code: 404, message: "Unknown application command" });
+            return;
+        }
+
+        await ApplicationCommand.update(commandKey, commandForDb);
+        const resultingCommand = await ApplicationCommand.findOneOrFail({ where: commandKey });
+
+        res.send(resultingCommand.toApplicationCommandResponse());
+    },
+);
+
+router.delete(
+    "/",
+    route({
+        responses: {
+            204: {},
+        },
+    }),
+    async (req: Request, res: Response) => {
+        const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
+
+        if (!applicationExists) {
+            res.status(404).send({ code: 404, message: "Unknown application" });
+            return;
+        }
+
+        const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
+
+        if (!guildExists) {
+            res.status(404).send({ code: 404, message: "Unknown Server" });
+            return;
+        }
+
+        if (!(await Member.exists({ where: { id: req.params.application_id as string, guild_id: req.params.guild_id as string } }))) {
+            res.status(401).send({ code: 401, message: "Missing Access" });
+            return;
+        }
 
         const commandExists = await ApplicationCommand.exists({
-            where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, id: req.params.command_id as string, name: body.name.trim() },
+            where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, id: req.params.command_id as string },
         });
 
         if (!commandExists) {
@@ -95,45 +161,9 @@ router.patch(
             return;
         }
 
-        await ApplicationCommand.update(
-            { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, id: req.params.command_id as string, name: body.name.trim() },
-            commandForDb,
-        );
-        res.send(commandForDb);
+        await ApplicationCommand.delete({ application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, id: req.params.command_id as string });
+        res.sendStatus(204);
     },
 );
-
-router.delete("/", route({}), async (req: Request, res: Response) => {
-    const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
-
-    if (!applicationExists) {
-        res.status(404).send({ code: 404, message: "Unknown application" });
-        return;
-    }
-
-    const guildExists = await Guild.exists({ where: { id: req.params.guild_id as string } });
-    //TODO this seems like it's just informing bots when a guild id does not exist, it should likely just error that the member does not exist.
-    if (!guildExists) {
-        res.status(404).send({ code: 404, message: "Unknown Server" });
-        return;
-    }
-
-    if (!(await Member.exists({ where: { id: req.params.application_id as string, guild_id: req.params.guild_id as string } }))) {
-        res.status(401).send({ code: 401, message: "Missing Access" });
-        return;
-    }
-
-    const commandExists = await ApplicationCommand.exists({
-        where: { application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, id: req.params.command_id as string },
-    });
-
-    if (!commandExists) {
-        res.status(404).send({ code: 404, message: "Unknown application command" });
-        return;
-    }
-
-    await ApplicationCommand.delete({ application_id: req.params.application_id as string, guild_id: req.params.guild_id as string, id: req.params.command_id as string });
-    res.sendStatus(204);
-});
 
 export default router;

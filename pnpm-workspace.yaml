@@ -1,8 +1,6 @@
 allowBuilds:
   bcrypt: true
   cbor-extract: true
-onlyBuiltDependencies:
-  - bcrypt
-  - cbor-extract
+  libpq: true
 overrides:
   "fido2-lib>jose": ^4.15.9

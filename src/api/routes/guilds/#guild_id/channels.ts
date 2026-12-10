@@ -69,7 +69,6 @@ router.post(
         const body = req.body as ChannelCreateSchema;
 
         const channel = await Channel.createChannel({ ...body, guild_id }, req.user_id);
-        channel.position = await Channel.calculatePosition(channel.id, guild_id, channel.guild);
 
         res.status(201).json(channel);
     },

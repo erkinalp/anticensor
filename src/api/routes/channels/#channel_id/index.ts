@@ -122,7 +122,7 @@ router.delete(
                 emitEvent({
                     event: "CHANNEL_DELETE",
                     data: channel.toJSON(),
-                    channel_id,
+                    ...(channel.guild_id ? { guild_id: channel.guild_id } : { channel_id }),
                 } satisfies ChannelDeleteEvent),
             ]);
         }

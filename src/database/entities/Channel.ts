@@ -17,7 +17,7 @@
 */
 
 import { HTTPError } from "lambert-server/HTTPError";
-import { Column, Entity, In, JoinColumn, ManyToOne, OneToMany, RelationId } from "typeorm";
+import { Column, Entity, In, JoinColumn, ManyToOne, OneToMany, RelationId, Index } from "typeorm";
 import { DmChannelDTO } from "../../util/dtos";
 import { ChannelCreateEvent, ChannelRecipientRemoveEvent, ThreadCreateEvent, ThreadMembersUpdateEvent } from "../../util/interfaces";
 import {
@@ -81,6 +81,7 @@ export class Channel extends BaseClass {
 
     @Column({ nullable: true })
     @RelationId((channel: Channel) => channel.guild)
+    @Index("IDX_channel_guild_id", { where: "guild_id IS NOT NULL" })
     guild_id?: string;
 
     @JoinColumn({ name: "guild_id", foreignKeyConstraintName: "FK_channel_guild_id" })
@@ -299,6 +300,8 @@ export class Channel extends BaseClass {
         // TODO: figure out why the generic is required here
         const ret = Channel.create<Channel>(channel);
 
+        ret.position = await Guild.insertChannelInOrder(guild.id, ret.id, position, guild);
+
         await Promise.all([
             ret.save(),
             !opts?.skipEventEmit
@@ -308,7 +311,6 @@ export class Channel extends BaseClass {
                       guild_id: channel.guild_id,
                   } satisfies ChannelCreateEvent)
                 : Promise.resolve(),
-            Guild.insertChannelInOrder(guild.id, ret.id, position, guild),
         ]);
 
         return ret;
@@ -705,7 +707,11 @@ export class Channel extends BaseClass {
     }
 
     async getUserPermissions(opts: { user_id?: string; user?: User; member?: Member; guild?: Guild }): Promise<Permissions> {
-        if (this.isDm()) return this.owner_id == (opts.user_id ?? opts.user?.id) ? Permissions.ALL : Permissions.DEFAULT_DM_PERMISSIONS;
+        opts.user_id ??= opts.user?.id;
+        if (this.isDm()) {
+            if (this.recipients && !this.recipients.some((recipient) => recipient.user_id === opts.user_id)) return Permissions.NONE;
+            return this.owner_id == opts.user_id ? Permissions.ALL : Permissions.DEFAULT_DM_PERMISSIONS;
+        }
         let guild = opts.guild;
         if (!guild) {
             if (this.guild) guild = this.guild;

@@ -27,7 +27,7 @@ export interface MessageOptions extends MessageCreateSchema {
     author_id?: string;
     webhook_id?: string;
     application_id?: string;
-    embeds?: Embed[] | null;
+    embeds?: Embed[];
     reactions?: Reaction[];
     channel_id?: string;
     attachments?: MessageOptionAttachment[];

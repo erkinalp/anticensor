@@ -17,9 +17,10 @@
 */
 
 import { DiscordApiErrors, EVENT, FieldErrors, PermissionResolvable, Permissions, RightResolvable, Rights, SpacebarApiErrors, getPermission, getRights } from "@spacebar/util";
+import { User } from "@spacebar/database";
 import { AnyValidateFunction } from "ajv/dist/core";
 import { NextFunction, Request, Response } from "express";
-import { ajv } from "@spacebar/schemas";
+import { ajv, getInvalidSchemaValues, oauthScopes } from "@spacebar/schemas";
 import { BigNumber } from "bignumber.js";
 
 const ignoredRequestSchemas = [
@@ -44,7 +45,7 @@ export type RouteResponse = {
 };
 export type stripNulls = { [key: string]: true | stripNulls };
 export interface RouteOptions {
-    permission?: PermissionResolvable;
+    permission?: PermissionResolvable | null;
     right?: RightResolvable;
     requestBody?: `${string}Schema`; // typescript interface name
     responses?: {
@@ -68,6 +69,15 @@ export interface RouteOptions {
     };
     deprecated?: boolean;
     spacebarOnly?: boolean;
+    mfa?: {
+        enabled: true;
+        required?: boolean;
+        password_fallback?: boolean;
+    };
+    oauth?: {
+        scopes: oauthScopes[];
+        required: boolean;
+    };
     // test?: {
     // 	response?: RouteResponse;
     // 	body?: unknown;
@@ -135,7 +145,16 @@ export function route(opts: RouteOptions): (req: Request, res: Response, next: N
     opts.authentication ??= "required";
 
     return async (req: Request, res: Response, next: NextFunction) => {
+        if (opts.deprecated) res.set("x-sb-deprecated", "true");
         if (opts.authentication === "required" && !req.isAuthenticated) throw DiscordApiErrors.UNAUTHORIZED;
+
+        if (opts.oauth) {
+            if (req.oauth) {
+                if (!req.oauth.hasGrants(opts.oauth.scopes)) throw DiscordApiErrors.MISSING_REQUIRED_OAUTH2_SCOPE;
+            } else if (opts.oauth.required) {
+                throw DiscordApiErrors.MISSING_REQUIRED_OAUTH2_SCOPE;
+            }
+        }
 
         if (opts.permission) {
             const { guild_id, channel_id } = req.params as { [key: string]: string };
@@ -160,6 +179,24 @@ export function route(opts: RouteOptions): (req: Request, res: Response, next: N
         }
         bigNumberToString(req.body);
 
+        if (opts.mfa) {
+            const u = await User.findOneOrFail({
+                where: { id: req.user_id },
+                select: { data: true, id: true, totp_secret: true, mfa_enabled: true, webauthn_enabled: true, security_keys: true },
+                relations: { security_keys: true, settings: true },
+            });
+            const h = req.headers["x-discord-mfa-authorization"];
+            const mfa = await u.verifyMFA(typeof h === "string" ? h : req.token.iat, opts.mfa.password_fallback);
+            if (mfa) {
+                res.status(401).json({
+                    message: "Two factor is required for this operation",
+                    code: 60003,
+                    mfa,
+                });
+                return;
+            }
+        }
+
         if (validate && !ignoredRequestSchemas.includes(opts.requestBody!)) {
             if (opts.stripNulls) {
                 if (opts.stripNulls === true) stripNull(req.body);
@@ -176,7 +213,16 @@ export function route(opts: RouteOptions): (req: Request, res: Response, next: N
                             message: x.message || "",
                         }),
                 );
-                if (process.env.LOG_VALIDATION_ERRORS) console.log(`[VALIDATION ERROR] ${req.method} ${req.originalUrl} - SCHEMA='${opts.requestBody}' -`, validate?.errors);
+                if (process.env.LOG_VALIDATION_ERRORS) {
+                    console.log(`[VALIDATION ERROR] ${req.method} ${req.originalUrl} - SCHEMA='${opts.requestBody}' -`, validate?.errors);
+                    if (process.env.LOG_VALIDATION_ERRORS_RESOLVED) {
+                        const resolved = getInvalidSchemaValues(req.body, validate.errors!);
+                        for (const res of resolved) {
+                            console.log(`[VALIDATION ERROR]`, res.keyword, res.instancePath, res.value);
+                        }
+                    }
+                    if (process.env.LOG_VALIDATION_ERROR_SCHEMAS) console.log(validate.schema);
+                }
                 throw FieldErrors(fields, validate.errors!);
             }
         }

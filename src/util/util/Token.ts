@@ -48,6 +48,8 @@ export type UserTokenData = {
         did?: string;
         // OAuth scopes
         scopes?: string[];
+        // Internal token intents
+        intents?: number;
     };
 };
 
@@ -68,6 +70,7 @@ export const checkToken = (
         relations?: string[]; // TODO: clean up
         ipAddress?: string;
         fingerprint?: string;
+        sessionLess?: boolean;
     },
 ): Promise<UserTokenData> =>
     new Promise((resolve, reject) => {
@@ -139,6 +142,15 @@ export const checkToken = (
             };
 
             if (process.env.LOG_TOKEN_VERSION) console.log("User", user.id, "logged in with token version", result.tokenVersion);
+
+            if (decoded.intents) {
+                logAuth("validateUser rejected: token has internal intents");
+                return rejectAndLog(reject, 401, "Tokens with intents are not allowed");
+            }
+            if (!session && !opts?.sessionLess) {
+                logAuth("validateUser rejected: token does not have a session");
+                return rejectAndLog(reject, 401, "Token does not have a session");
+            }
 
             logAuth("validateUser success: " + JSON.stringify(result));
             return resolve(result);
@@ -243,7 +255,7 @@ export class JwtKeypairManager {
 
             // set up interval to check if key was accidentally deleted
             this.#filesystemCheckInterval = setInterval(async () => this.runDeletionCheck(), 60_000);
-            ProcessLifecycle.eventEmitter.on("stopped", async () => {
+            ProcessLifecycle.eventEmitter.once("stopped", async () => {
                 clearInterval(this.#filesystemCheckInterval);
                 await this.runDeletionCheck();
             });

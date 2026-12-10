@@ -64,12 +64,14 @@ import {
     ChannelType,
     DefaultUserGuildSettings,
     DMChannel,
+    getInvalidSchemaValues,
     IdentifySchema,
     PrivateStatus,
     PrivateUserProjection,
     PublicUser,
     PublicUserProjection,
     RelationshipType,
+    validateSchema,
 } from "@spacebar/schemas";
 import { check } from "./instanceOf";
 
@@ -83,13 +85,25 @@ export async function onIdentify(this: WebSocket, data: Payload) {
 
     if (this.user_id) {
         // we've already identified
-        return this.close(CLOSECODES.Already_authenticated);
+        return this.rawSocket.close(CLOSECODES.Already_authenticated);
     }
 
     clearTimeout(this.readyTimeout);
 
     // Check payload matches schema
-    check.call(this, IdentifySchema, data.d);
+    try {
+        data.d = validateSchema<IdentifySchema>("IdentifySchema", data.d);
+    } catch (e) {
+        console.error("AJV validation of Identify schema failed:", e);
+        console.error("Provided values:");
+        if (Array.isArray(e))
+            for (const invalidSchemaValue of getInvalidSchemaValues(data.d, e)) {
+                console.error(`${invalidSchemaValue.instancePath}:`, invalidSchemaValue.value);
+            }
+
+        check.call(this, IdentifySchema, data.d);
+    }
+
     const identify: IdentifySchema = data.d;
 
     this.capabilities = new Capabilities(identify.capabilities || 0);
@@ -111,7 +125,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
     const user = tokenData.user;
     if (!user) {
         console.log(`[Gateway/${this.ipAddress}] Failed to identify user`);
-        return this.close(CLOSECODES.Authentication_failed);
+        return this.rawSocket.close(CLOSECODES.Authentication_failed);
     }
 
     this.user_id = user.id;
@@ -119,7 +133,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
     const userQueryTime = taskSw.getElapsedAndReset();
 
     // Check intents
-    if (!identify.intents) identify.intents = 0b11011111111111111111111111111111111n; // TODO: what is this number?
+    if (!identify.intents) identify.intents = 0b11011111111111111111111111111111111; // TODO: what is this number?
     this.intents = new Intents(identify.intents);
 
     // TODO: actually do intent things.
@@ -132,7 +146,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
         if (this.shard_count == null || this.shard_id == null || this.shard_id > this.shard_count || this.shard_id < 0 || this.shard_count <= 0) {
             // TODO: why do we even care about this right now?
             console.log(`[Gateway/${this.user_id}] Invalid sharding from ${user.id}: ${identify.shard}`);
-            return this.close(CLOSECODES.Invalid_shard);
+            return this.rawSocket.close(CLOSECODES.Invalid_shard);
         }
     }
     const validateIntentsAndShardingTime = taskSw.getElapsedAndReset();
@@ -210,7 +224,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
                     user: tokenData.user.toPublicUser(),
                     status: this.session.getPublicStatus(),
                     client_status: this.session.client_status,
-                    activities: this.session.activities,
+                    activities: this.session.publicActivities,
                 },
                 origin: "GATEWAY_IDENTIFY",
                 transaction_id: `IDENT_${this.user_id}_${Random.getString("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", 6)}`,
@@ -371,7 +385,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
                 {
                     user: session.user.toPublicUser(),
                     status: session.getPublicStatus(),
-                    activities: session.activities,
+                    activities: session.publicActivities,
                     client_status: session.client_status,
                     processed_at_timestamp: session.last_seen?.getTime() ?? new Date(0).getTime(), // TODO: does this have a different meaning?
                 },
@@ -439,6 +453,9 @@ export async function onIdentify(this: WebSocket, data: Payload) {
         timePromise(() =>
             ThreadMember.find({
                 where: { member_idx: In(members.map(({ index }) => index)) },
+                relations: {
+                    member: true,
+                },
             }),
         ),
         timePromise(() =>
@@ -446,6 +463,9 @@ export async function onIdentify(this: WebSocket, data: Payload) {
                 where: {
                     type: In([ChannelType.GUILD_NEWS_THREAD, ChannelType.GUILD_PUBLIC_THREAD]),
                     guild_id: In(memberGuildIds),
+                },
+                relations: {
+                    owner: true,
                 },
             }),
         ),
@@ -675,7 +695,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
                 user_id: this.user_id,
                 data: {
                     user: user.toPublicUser(),
-                    activities: this.session!.activities,
+                    activities: this.session!.publicActivities,
                     client_status: this.session!.client_status,
                     status: this.session!.getPublicStatus(),
                 },

@@ -31,13 +31,16 @@ router.get(
                 body: "OAuth2UserInfoResponse",
             },
         },
-        // TODO: scopes: openid
+        oauth: {
+            required: false,
+            scopes: ["openid"],
+        },
     }),
     (req: Request, res: Response) => {
         // Tokens minted without a scopes claim are first-party session tokens and get
         // every claim; scoped tokens (OAuth grants, reset tokens) only get the claims
         // their scopes entitle.
-        const scopes = req.token.scopes;
+        const scopes = req.oauth?.scopes ?? req.token?.scopes;
         const hasScope = (scope: string) => !scopes || scopes.includes(scope);
 
         res.json({

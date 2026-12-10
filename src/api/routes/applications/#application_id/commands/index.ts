@@ -17,31 +17,45 @@
 */
 
 import { Request, Response, Router } from "express";
-
 import { In, IsNull } from "typeorm";
-import { ApplicationCommandCreateSchema, ApplicationCommandSchema } from "@spacebar/schemas";
+import { ApplicationCommandCreateSchema, ApplicationCommandListResponse } from "@spacebar/schemas";
 import { route } from "@spacebar/api/middlewares";
 import { Application, ApplicationCommand } from "@spacebar/database";
-import { FieldErrors, Snowflake, checkCommand } from "@spacebar/util";
+import { Snowflake, checkCommand } from "@spacebar/util";
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({}), async (req: Request, res: Response) => {
-    const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
+router.get(
+    "/",
+    route({
+        responses: {
+            200: {
+                body: "ApplicationCommandListResponse",
+            },
+        },
+    }),
+    async (req: Request, res: Response) => {
+        const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
 
-    if (!applicationExists) {
-        res.status(404).send({ code: 404, message: "Unknown application" });
-        return;
-    }
+        if (!applicationExists) {
+            res.status(404).send({ code: 404, message: "Unknown application" });
+            return;
+        }
 
-    const commands = await ApplicationCommand.find({ where: { application_id: req.params.application_id as string } });
-    res.send(commands.map((_) => _.toJSON()));
-});
+        const commands = await ApplicationCommand.find({ where: { application_id: req.params.application_id as string } });
+        res.send(commands.map((c) => c.toApplicationCommandResponse(req.user.settings?.locale)) satisfies ApplicationCommandListResponse);
+    },
+);
 
 router.post(
     "/",
     route({
         requestBody: "ApplicationCommandCreateSchema",
+        responses: {
+            200: {
+                body: "ApplicationCommandResponse",
+            },
+        },
     }),
     async (req: Request, res: Response) => {
         const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
@@ -58,13 +72,23 @@ router.post(
         const commandExists = await ApplicationCommand.exists({ where: { application_id: req.params.application_id as string, name: body.name.trim() } });
 
         if (commandExists) {
-            await ApplicationCommand.update({ application_id: req.params.application_id as string, name: body.name.trim() }, commandForDb);
+            await ApplicationCommand.update({ application_id: req.params.application_id as string, name: body.name.trim(), guild_id: IsNull() }, commandForDb);
         } else {
             commandForDb.id = Snowflake.generate(); // Have to be done that way so the id doesn't change
-            await ApplicationCommand.save(commandForDb);
+            await ApplicationCommand.save({
+                ...commandForDb,
+                application_id: req.params.application_id as string,
+            });
         }
 
-        res.send(body);
+        const resultingCommand = await ApplicationCommand.findOneOrFail({
+            where: {
+                application_id: req.params.application_id as string,
+                name: body.name.trim(),
+                version: commandForDb.version,
+            },
+        });
+        res.send(resultingCommand.toApplicationCommandResponse());
     },
 );
 
@@ -72,6 +96,11 @@ router.put(
     "/",
     route({
         requestBody: "BulkApplicationCommandCreateSchema",
+        responses: {
+            200: {
+                body: "ApplicationCommandListResponse",
+            },
+        },
     }),
     async (req: Request, res: Response) => {
         const applicationExists = await Application.exists({ where: { id: req.params.application_id as string } });
@@ -86,24 +115,38 @@ router.put(
         // Remove commands not present in array
         const applicationCommands = await ApplicationCommand.find({ where: { application_id: req.params.application_id as string, guild_id: IsNull() } });
 
-        const commandNamesInArray = new Set(body.map((c) => c.name));
-        const commandsNotInArray = applicationCommands.filter((c) => !commandNamesInArray.has(c.name));
+        const commandNamesInArray = body.map((c) => c.name);
+        const commandsNotInArray = applicationCommands.filter((c) => !commandNamesInArray.includes(c.name));
 
-        await ApplicationCommand.delete({ application_id: req.params.application_id as string, guild_id: IsNull(), id: In(commandsNotInArray.map(({ id }) => id)) });
+        if (commandsNotInArray.length) {
+            await ApplicationCommand.delete({ application_id: req.params.application_id as string, guild_id: IsNull(), id: In(commandsNotInArray.map(({ id }) => id)) });
+        }
 
-        await Promise.all(
-            body.map(async (command) => {
-                const commandForDb = checkCommand(command, req.params.application_id as string);
-                const commandExists = commandNamesInArray.has(command.name);
-                if (commandExists) {
-                    await ApplicationCommand.update({ application_id: req.params.application_id as string, name: command.name.trim() }, commandForDb);
-                } else {
-                    commandForDb.id = Snowflake.generate(); // Have to be done that way so the id doesn't change
-                    await ApplicationCommand.save(commandForDb);
-                }
-            }),
-        );
-        res.send(body);
+        const resultingCommands: ApplicationCommand[] = [];
+
+        for (const command of body) {
+            const commandForDb = checkCommand(command, req.params.application_id as string);
+
+            const commandExists = await ApplicationCommand.exists({ where: { application_id: req.params.application_id as string, name: command.name.trim() } });
+            const commandKey = { application_id: req.params.application_id as string, name: command.name.trim(), guild_id: IsNull() };
+
+            if (commandExists) {
+                await ApplicationCommand.update(commandKey, commandForDb);
+            } else {
+                commandForDb.id = Snowflake.generate(); // Have to be done that way so the id doesn't change
+                await ApplicationCommand.save({
+                    ...commandForDb,
+                    application_id: req.params.application_id as string,
+                });
+            }
+
+            const resultingCommand = await ApplicationCommand.findOneOrFail({
+                where: commandKey,
+            });
+            resultingCommands.push(resultingCommand);
+        }
+
+        res.send(resultingCommands.map((c) => c.toApplicationCommandResponse()) satisfies ApplicationCommandListResponse);
     },
 );
 

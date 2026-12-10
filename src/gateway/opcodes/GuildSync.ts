@@ -84,7 +84,7 @@ async function handleGuildSync(ws: WebSocket, guild_id: string) {
             user: member.user.toPublicUser(),
             guild_id: guild_id,
             status: mostRelevantSession.getPublicStatus(),
-            activities: mostRelevantSession.activities,
+            activities: mostRelevantSession.publicActivities,
             client_status: mostRelevantSession.client_status,
         };
         res.presences.push(presence);
