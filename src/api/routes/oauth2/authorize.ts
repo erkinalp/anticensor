@@ -26,7 +26,7 @@ import { HTTPError } from "lambert-server/HTTPError";
 
 const router = Router({ mergeParams: true });
 
-export const codes = {} as Record<string, { app_id: string; user_id: string; scopes: oauthScopes[]; redir_uri: string }>;
+export const codes = {} as Record<string, { app_id: string; user_id: string; scopes: oauthScopes[]; redir_uri: string; expires_at: number }>;
 
 function queryValue(value: unknown): string | undefined {
     return typeof value === "string" && value.length > 0 ? value : undefined;
@@ -270,6 +270,7 @@ router.post(
                 user_id: req.user_id,
                 scopes,
                 redir_uri: redirect_uri!,
+                expires_at: Date.now() + 60_000,
             };
             url.searchParams.set("code", code);
             return res.json({

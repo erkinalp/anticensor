@@ -40,7 +40,10 @@ router.post(
         if (grant_type === "authorization_code") {
             if (!code || !redirect_uri || !client_id || !client_secret) throw new HTTPError("missing required params", 400);
             const grant = codes[code];
-            if (!grant) throw new HTTPError("params are invalid", 400);
+            if (!grant || grant.expires_at <= Date.now()) {
+                delete codes[code];
+                throw new HTTPError("params are invalid", 400);
+            }
             const app = await Application.findOneOrFail({
                 where: {
                     id: client_id,
