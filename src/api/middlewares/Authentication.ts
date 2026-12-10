@@ -17,7 +17,7 @@
 */
 
 import { NextFunction, Request, Response } from "express";
-import { OAuth2Grant, Session, User } from "@spacebar/database";
+import { InstanceBan, OAuth2Grant, Session, User } from "@spacebar/database";
 import { Random } from "@spacebar/extensions";
 import { checkToken, Rights, UserTokenData } from "@spacebar/util";
 
@@ -73,6 +73,9 @@ export async function handleAuthentication(req: Request) {
                 relations: { application: true, user: true },
             });
             if (grant?.isValid() && grant.user) {
+                if (grant.user.disabled || grant.user.deleted) throw new Error("OAuth2 grant user is unavailable");
+                const banReasons = await InstanceBan.findInstanceBans({ userId: grant.user.id, ipAddress: req.ip, fingerprint: req.fingerprint, propagateBan: true });
+                if (banReasons.length > 0) throw new Error("OAuth2 grant user is banned");
                 req.user_id = grant.user.id;
                 req.user_bot = grant.user.bot;
                 req.user = grant.user;
