@@ -339,6 +339,7 @@ export class User extends BaseClass {
     }
 
     toPartialUser(): PartialUser {
+        this.clean_data();
         return {
             id: this.id,
             username: this.username,
